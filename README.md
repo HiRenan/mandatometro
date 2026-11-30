@@ -2,13 +2,15 @@
 
 **A política brasileira de perto.**
 
-O Mandatômetro ensina como funciona a política brasileira com trilhas de leitura e exemplos do que o Congresso vota.
+O Mandatômetro ensina como funciona a política brasileira a partir do que o Congresso vota. Você pode ler uma trilha, decidir o próximo passo de uma proposta em um jogo e conferir na fonte como cada parlamentar votou.
 
 > Projeto da trilha **Acesso à educação** do [Hack Brasil 2026](https://hackbrasil.com).
 >
-> [Demo do Mandatômetro](https://mandatometro.com.br) · [Site de desenvolvimento](https://dev.mandatometro.com.br) (`develop`)
+> [Abrir a demonstração](https://mandatometro.com.br) · [Experimentar o Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes) · [Ler uma edição do jornal](https://mandatometro.com.br/edicoes/2)
 
-<!-- A preencher pelo Renan: link do vídeo de apresentação de até três minutos. -->
+[![Testes da versão publicada](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml?query=branch%3Amain) [![Conferência da demo](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml?query=branch%3Amain)
+
+[Funcionalidades](#o-que-ele-faz) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Time](#time)
 
 ## O problema
 
@@ -25,22 +27,21 @@ Na trilha **Acesso à educação**, o Mandatômetro se propõe a ensinar como o 
 ## O que ele faz
 
 - **[Trilhas](https://mandatometro.com.br/trilhas).** Artigos curtos explicam a Constituição, os Três Poderes, os direitos e deveres e o processo legislativo, com fontes oficiais. Na trilha do processo legislativo, um infográfico mostra como uma ideia vira lei, com um quiz no meio e outro no fim. [Trilha do processo legislativo](https://mandatometro.com.br/trilhas/processo-legislativo)
-- **[Newsletter semanal](https://mandatometro.com.br/edicoes).** As edições podem reunir votações do Congresso e destaques do Diário Oficial da União, com explicações e fontes oficiais. A inscrição pede só o e-mail e tenta enviar a última edição publicada, quando disponível. [Inscrever-se](https://mandatometro.com.br/#newsletter)
-- **[Jogos](https://mandatometro.com.br/jogos).** No Jogo das Comissões, você decide o próximo passo do projeto que virou a Lei 15.100/2025, sobre o uso de celular nas escolas. A cada decisão, o jogo mostra o que aconteceu e indica a fonte oficial. [Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes) · [Roteiro e fontes](docs/jogo-das-comissoes.md)
+- **Jornal legislativo.** As edições explicam votações do Congresso e podem incluir destaques do Diário Oficial da União. Você pode ler no site ou receber por e-mail aos domingos. Ao se inscrever, o sistema envia a edição publicada mais recente, se houver. [Edições](https://mandatometro.com.br/edicoes) · [Inscrição](https://mandatometro.com.br/#newsletter)
+- **Jogos.** No Jogo das Comissões, você decide o próximo passo do projeto sobre celulares nas escolas. No Jogo da 6x1, acompanha uma proposta de emenda à Constituição da iniciativa à promulgação. A cada decisão, você descobre o que aconteceu de fato e pode consultar a fonte. [Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes) · [Jogo da 6x1](https://mandatometro.com.br/jogos/6x1)
 - **[Parlamentares](https://mandatometro.com.br/parlamentares).** Escolha uma UF no mapa para ver deputados federais e senadores em exercício, com as fotos disponíveis creditadas às Casas. A ficha reúne partido, mandatos, votos registrados e, quando publicados pelas Casas, profissão e escolaridade. Em **Com o partido**, veja quando o parlamentar votou com a maioria dos colegas de partido e quando divergiu. Cada divergência tem um link para conferir os votos do partido naquela votação. [Exemplo de ficha](https://mandatometro.com.br/parlamentares/362-ana-paula-lima)
 - **[Patrimônio declarado ao TSE](https://mandatometro.com.br/parlamentares/362-ana-paula-lima#patrimonio).** A ficha mostra o patrimônio declarado em cada eleição com dados e o resultado quando disponível. Você pode ver o total declarado ou o valor em reais de hoje, corrigido pelo IPCA até o último mês disponível na série.
 - **[Votações e temas](https://mandatometro.com.br/votacoes/47).** A página reúne o placar geral e por partido, a lista nominal com filtros de UF e partido e o vídeo oficial da sessão inteira, conforme os dados disponíveis. A API associa os temas das proposições às votações e permite filtrar por tema o histórico de votos de um parlamentar. [Conversão dos temas](docs/dicionario-de-dados.md#temas-das-proposições-e-das-votações)
 - **[Busca](https://mandatometro.com.br).** Use a lupa do cabeçalho, Ctrl+K ou ⌘K para procurar nas trilhas, nos artigos e nas edições recentes. A busca aceita o começo das palavras com ou sem acento e roda no navegador.
 - **[Conta opcional](https://mandatometro.com.br/cadastro).** As trilhas, os jogos e a inscrição na newsletter são abertos. O navegador guarda os artigos lidos e a conta permite continuar em outro aparelho. [Meu perfil](https://mandatometro.com.br/perfil)
+- **Opinião de quem usa.** O formulário recebe comentários sobre o site e uma nota opcional, sem pedir nome ou e-mail. [Dê sua opinião](https://mandatometro.com.br/opiniao)
 - **[Painel da administradora](https://mandatometro.com.br/painel).** A administradora revisa os textos e as fontes antes de publicar a edição semanal. A página de números reúne dados agregados de visitas, contas, leituras, newsletter, piloto e coletas. [Números do site](https://mandatometro.com.br/painel/numeros)
 
 O histórico das decisões de produto está nos ADRs. [MVP](docs/adr/0002-mvp.md) · [Conta opcional](docs/adr/0003-login-opcional.md)
 
 ## Piloto
 
-O piloto compara os acertos no mesmo quiz antes e depois da trilha do processo legislativo. Um código aleatório liga as duas etapas, e o relatório calcula as médias de acertos das participações que completaram ambas. [Medição do piloto](docs/medicao-do-piloto.md#relatório-para-o-time)
-
-<!-- A preencher pelo Renan: incluir os números de produção que forem usados na entrega, com fonte e data de corte. -->
+Participantes de 18 anos ou mais respondem às mesmas perguntas antes e depois de ler a trilha do processo legislativo. Um código aleatório liga as duas etapas no mesmo navegador. O relatório compara os acertos de quem completou ambas. [Página do piloto](https://mandatometro.com.br/piloto) · [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
 
 ## Fontes
 
@@ -48,7 +49,7 @@ O piloto compara os acertos no mesmo quiz antes e depois da trilha do processo l
 - **Câmara e Senado.** Os dados abertos fornecem proposições, votações, votos, mandatos e biografias oficiais. As fotos e os vídeos vêm dos canais oficiais das Casas. [Câmara](https://dadosabertos.camara.leg.br/) · [Senado](https://legis.senado.leg.br/dadosabertos/) · [Vídeos das sessões](docs/dicionario-de-dados.md#vídeos-das-sessões)
 - **TSE.** Os arquivos de dados abertos fornecem candidaturas, resultados eleitorais e bens declarados nas eleições gerais. [Portal de Dados Abertos do TSE](https://dadosabertos.tse.jus.br/) · [Regras do patrimônio declarado](docs/dicionario-de-dados.md#bens-declarados-ao-tse)
 - **IPCA.** A correção do patrimônio usa a série 433 de variações mensais publicada pelo Banco Central. [Fonte e cálculo](docs/dicionario-de-dados.md#ipca-mensal)
-- **Diário Oficial.** A lista de legislação federal do Senado fornece decretos, leis e medidas provisórias. A página de destaques da Imprensa Nacional acrescenta portarias e outros atos de ministérios. [Legislação federal](https://legis.senado.leg.br/dadosabertos/legislacao/lista?tipo=LEI&ano=2026) · [Destaques do Diário Oficial](https://www.in.gov.br/servicos/diario-oficial-da-uniao/destaques-do-diario-oficial-da-uniao)
+- **Diário Oficial.** A lista de legislação federal do Senado fornece decretos, leis e medidas provisórias. A página de destaques da Imprensa Nacional acrescenta portarias e outros atos de ministérios. [Legislação federal](https://legis.senado.leg.br/dadosabertos/legislacao/lista?tipo=LEI&ano=2026) · [Portal da Imprensa Nacional](https://www.gov.br/imprensanacional/pt-br) · [Como os destaques são coletados](docs/adr/0006-destaques-do-dou.md)
 
 ## Ferramentas parceiras
 
@@ -56,9 +57,8 @@ O piloto compara os acertos no mesmo quiz antes e depois da trilha do processo l
 |---|---|
 | [Resend](https://resend.com/) | Envia a newsletter de domingo, a última edição após a inscrição e os avisos de confirmação, recuperação e exclusão de conta |
 | [Firecrawl](https://www.firecrawl.dev/) | Obtém o HTML da página de destaques do Diário Oficial e de sua paginação na coleta de sábado. [ADR 0006](docs/adr/0006-destaques-do-dou.md) |
-| [Devin](https://devin.ai/) | O guia de contribuição prevê delegar tarefas e identificar os PRs resultantes com o rótulo `devin`. [Convenções do repositório](AGENTS.md#conventions) |
 
-<!-- A preencher pelo Renan: confirmar se houve PRs do Devin e acrescentar os links. A consulta de PRs com o rótulo devin retornou vazia em 23/11/2026. -->
+O guia de contribuição prevê o uso opcional do Devin. A consulta ao histórico em 30/11/2026 retornou zero PRs com o rótulo `devin`. [Convenções do repositório](AGENTS.md#conventions) · [Consulta aos PRs](https://github.com/HiRenan/mandatometro/pulls?q=is%3Apr+label%3Adevin)
 
 ## Stack
 
@@ -92,7 +92,7 @@ O workflow de migrations aplica `alembic upgrade head` no banco do ambiente esco
 
 ## Modelo de dados
 
-O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA e os atos do Diário Oficial. Também guarda as edições, as inscrições, as contas com o progresso das trilhas, as contagens de visita e as tentativas do piloto. Um teste compara as tabelas, colunas e ligações do diagrama com os modelos do SQLAlchemy. [Modelos](apps/backend/src/mandatometro/db/modelos.py) · [Teste do diagrama](apps/backend/tests/test_diagrama.py)
+O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA e os atos do Diário Oficial. Também guarda as edições, as inscrições, as contas com o progresso das trilhas, as contagens de visita, as opiniões sobre o site e as tentativas do piloto. Um teste compara as tabelas, colunas e ligações do diagrama com os modelos do SQLAlchemy. [Modelos](apps/backend/src/mandatometro/db/modelos.py) · [Teste do diagrama](apps/backend/tests/test_diagrama.py)
 
 - **Cada Casa tem os seus números:** parlamentar, proposição e votação se identificam pela Casa e pelo id que a Casa dá (`casa`, `id_externo`). Quando a mesma matéria aparece nas duas Casas, cada uma tem o seu registro. A numeração única de 2019 em diante permite relacioná-los por sigla, número e ano.
 - **Atos do Diário Oficial** se identificam por `origem` e `id_externo`. A seleção semanal usa a data de publicação.
@@ -105,6 +105,9 @@ O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA 
 - **Medição do piloto:** cada conclusão guarda apenas código aleatório, versão do quiz, etapa e total de acertos. Não tem ligação com conta ou newsletter; não guarda turma, data nem hora da tentativa.
 - **Visitas** guardam a contagem por página pública e dia de Brasília. A cota do contador tem só o minuto e a quantidade, sem vínculo com quem visita.
 - **Opiniões** guardam a data, a nota opcional, as partes usadas e o texto, sem vínculo com uma conta. A cota separada tem só o minuto e a quantidade.
+
+<details>
+<summary>Ver diagrama de tabelas, colunas e relações</summary>
 
 ```mermaid
 erDiagram
@@ -373,6 +376,8 @@ erDiagram
     }
 ```
 
+</details>
+
 ## Como rodar
 
 ### Requisitos
@@ -387,9 +392,9 @@ cp .env.example .env
 
 ### Tudo no Docker
 
-`docker compose up --build` sobe o banco, a API e o site. O site fica em http://localhost:3001 e a API em http://localhost:8000, com a documentação em http://localhost:8000/docs. A API aplica as migrations ao subir.
+No `.env`, aponte `API_URL` para a porta 8000 do IP do computador na rede local. Se o computador usa o IP `192.168.1.20`, o valor é `http://192.168.1.20:8000`. O navegador e o contêiner do site precisam alcançar esse mesmo endereço.
 
-O navegador e o servidor do site precisam alcançar o mesmo `API_URL`. No Compose, configure um endereço acessível também de dentro do contêiner `web` para abrir as páginas que leem dados no servidor. No fluxo de desenvolvimento abaixo, site e API rodam no computador e usam o endereço padrão `http://localhost:8000` para a API.
+`docker compose up --build` sobe o banco, a API e o site. A API aplica as migrations ao subir. Abra o [site local](http://localhost:3001) ou a [documentação da API](http://localhost:8000/docs). Para o desenvolvimento com recarga automática descrito abaixo, site e API rodam no computador e podem usar o `API_URL=http://localhost:8000` do arquivo de exemplo.
 
 ### Desenvolvimento
 
@@ -402,7 +407,7 @@ pnpm --filter backend migrate   # aplica as migrations
 pnpm dev                        # site na porta 3001 e API na 8000
 ```
 
-Com o banco vazio, as trilhas e o jogo já abrem. Para carregar parlamentares e votações na instalação local, rode as [coletas das duas Casas](#coletas) com o `DATABASE_URL` desse banco.
+Com o banco vazio, as trilhas e os dois jogos já abrem. Para carregar parlamentares e votações na instalação local, rode as [coletas das duas Casas](#coletas) com o `DATABASE_URL` desse banco.
 
 **Build do site.** `pnpm check-types` roda `vite build` antes do `tsc` e regrava o `.output`. Para trocar o endereço padrão da API, passe `API_URL` no ambiente de `pnpm dev`, `pnpm check-types` e `pnpm build`. Para abrir um build local, rode `node .output/server/index.mjs` em `apps/web`, onde o servidor encontra o `.env.schema` e o CLI do varlock nas dependências instaladas.
 
@@ -410,7 +415,11 @@ Com o banco vazio, as trilhas e o jogo já abrem. Para carregar parlamentares e 
 
 **Cliente da API.** `pnpm generate:client`. Veja o [contrato da API](AGENTS.md#conventions).
 
-**Migration nova.** Em `apps/backend`, use `uv run alembic heads` para descobrir a última revisão e escolha o próximo número. Um exemplo depois da `0019` é `uv run alembic revision --autogenerate --rev-id 0020 -m "cria a tabela orientacao"`. `uv run alembic check` compara os modelos com o banco local com as migrations aplicadas. [Convenções de migrations](AGENTS.md#conventions)
+**Migration nova.** Em `apps/backend`, use `uv run alembic heads` para descobrir a última revisão. No comando abaixo, substitua `NNNN` pelo próximo número de quatro dígitos e descreva a alteração sem acentos. Depois de aplicar as migrations ao banco local, `uv run alembic check` compara o esquema com os modelos. [Convenções de migrations](AGENTS.md#conventions)
+
+```bash
+uv run alembic revision --autogenerate --rev-id NNNN -m "descricao da mudanca"
+```
 
 ### Checagens
 
@@ -591,16 +600,13 @@ A agenda de sábado coleta a legislação e os destaques do Diário Oficial e pr
 
 [Configuração do site, da API e das tarefas](docs/hospedagem.md).
 
-**Coleta e migrations na hospedagem.** [Ativação, agendamento e recuperação](docs/hospedagem.md#como-as-tarefas-funcionam).
+O ambiente de desenvolvimento acompanha a branch `develop`. A versão pública acompanha a `main`. [Site de desenvolvimento](https://dev.mandatometro.com.br) · [Coletas e migrations na hospedagem](docs/hospedagem.md#como-as-tarefas-funcionam)
 
 ## Time
 
-- [Renan Mocelin](https://github.com/HiRenan)
-  <!-- A preencher pelo Renan: LinkedIn de Renan Mocelin e confirmação do GitHub. -->
-- [Pedro Vinicius Meerholz](https://github.com/PedroMeerholz)
-  <!-- A preencher pelo Renan: LinkedIn de Pedro Vinicius Meerholz e confirmação do GitHub. -->
-- [Nathan Arrais](https://github.com/nathan-arrais)
-  <!-- A preencher pelo Renan: LinkedIn de Nathan Arrais e confirmação do GitHub. -->
+- Renan Mocelin · [GitHub](https://github.com/HiRenan) · [LinkedIn](https://www.linkedin.com/in/renan-mocelin-br/)
+- Pedro Vinícius Meerholz · [GitHub](https://github.com/PedroMeerholz) · [LinkedIn](https://www.linkedin.com/in/pmeerholz/)
+- Nathan Arrais · [GitHub](https://github.com/nathan-arrais)
 
 ## Licença
 
