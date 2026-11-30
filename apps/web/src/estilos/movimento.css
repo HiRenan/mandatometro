@@ -56,6 +56,14 @@
 	}
 }
 
+/* O que o menu do celular mostra desce um pouco do botão e aparece. */
+@keyframes desce {
+	from {
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
+}
+
 /* O texto do passo entra de lado: da direita ao avançar, da esquerda ao voltar. */
 @keyframes passo-entra {
 	from {
@@ -81,13 +89,6 @@
 	to {
 		stroke-dasharray: 1;
 		stroke-dashoffset: 0;
-	}
-}
-
-/* O mapa do fundo sobe com a rolagem, mais devagar que a página. */
-@keyframes mapa-anda {
-	to {
-		transform: translateY(-60vh);
 	}
 }
 
@@ -358,23 +359,6 @@
 			animation: enche linear both;
 			animation-timeline: --leitura;
 			animation-range: contain;
-		}
-	}
-
-	/*
-	 * O mapa do fundo (estilos/fundo.css) anda mais devagar que a página: sobe um
-	 * décimo do que ela rola, até 60vh, nas seis primeiras telas de rolagem
-	 * (600vh), e depois fica parado. O trecho é um comprimento fixo (o
-	 * animation-range), e não o progresso da página inteira: o mapa só se mexe
-	 * quando a pessoa rola, e não salta quando a página muda de altura com ela
-	 * parada, como ao abrir um passo do caminho. Sem a animação de rolagem, e com
-	 * o movimento reduzido, fica parado atrás da página.
-	 */
-	@supports (animation-timeline: scroll()) and (animation-range: 0 600vh) {
-		body::before {
-			animation: mapa-anda linear both;
-			animation-timeline: scroll(root block);
-			animation-range: 0 600vh;
 		}
 	}
 

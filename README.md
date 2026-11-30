@@ -104,6 +104,7 @@ O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA 
 - **Quem assina** deixa o e-mail, a data e o código do link de sair; a última edição aceita permite retomar um envio. Sair apaga a linha e esse marcador.
 - **Medição do piloto:** cada conclusão guarda apenas código aleatório, versão do quiz, etapa e total de acertos. Não tem ligação com conta ou newsletter; não guarda turma, data nem hora da tentativa.
 - **Visitas** guardam a contagem por página pública e dia de Brasília. A cota do contador tem só o minuto e a quantidade, sem vínculo com quem visita.
+- **Opiniões** guardam a data, a nota opcional, as partes usadas e o texto, sem vínculo com uma conta. A cota separada tem só o minuto e a quantidade.
 
 ```mermaid
 erDiagram
@@ -359,6 +360,17 @@ erDiagram
         timestamptz janela PK "o minuto da cota global de visitas"
         int quantidade "visitas admitidas"
     }
+    opiniao {
+        int id PK
+        timestamptz criada_em
+        smallint nota "opcional, de 1 a 5"
+        text[] partes "partes distintas do site, pode ficar vazia"
+        text texto "de 1 a 2.000 caracteres"
+    }
+    limite_opiniao {
+        timestamptz janela PK "o minuto da cota global de opiniões"
+        int quantidade "opiniões admitidas"
+    }
 ```
 
 ## Como rodar
@@ -394,7 +406,7 @@ Com o banco vazio, as trilhas e o jogo já abrem. Para carregar parlamentares e 
 
 **Build do site.** `pnpm check-types` roda `vite build` antes do `tsc` e regrava o `.output`. Para trocar o endereço padrão da API, passe `API_URL` no ambiente de `pnpm dev`, `pnpm check-types` e `pnpm build`. Para abrir um build local, rode `node .output/server/index.mjs` em `apps/web`, onde o servidor encontra o `.env.schema` e o CLI do varlock nas dependências instaladas.
 
-**Ícone, prévia do link e mapa.** [Como editar e gerar as imagens](docs/codigo-do-site.md#css-e-imagens).
+**Ícone, prévia do link e azulejos da margem.** [Como editar e gerar as imagens](docs/codigo-do-site.md#css-e-imagens).
 
 **Cliente da API.** `pnpm generate:client`. Veja o [contrato da API](AGENTS.md#conventions).
 
