@@ -400,6 +400,11 @@ erDiagram
         timestamptz janela PK "o minuto da cota global de visitas"
         int quantidade "visitas admitidas"
     }
+    limite_visita_pagina {
+        timestamptz janela PK "o minuto da cota por página"
+        string caminho PK "página pública"
+        int quantidade "visitas admitidas na página"
+    }
     opiniao {
         int id PK
         timestamptz criada_em
