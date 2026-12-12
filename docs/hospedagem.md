@@ -43,7 +43,7 @@ Para publicar uma branch pelo painel, use **Deployments → Deployments actions 
 
 ## 2. Produção — 7 passos, cerca de 20–35 minutos
 
-Comece depois de conferir a inscrição de teste no ambiente anterior. A publicação da `develop` na `main` é uma decisão do Renan com a Atena.
+Comece depois de conferir a inscrição de teste no ambiente anterior. A publicação da `develop` na `main` é uma decisão do Renan com o time.
 
 1. **Vercel → Storage / Marketplace:** repita a criação do banco com o nome `mandatometro-producao`, **Free**, **São Paulo**. Em **Connect Project**, escolha `mandatometro-api` e ajuste a seleção inicial **Production, Preview** para apenas **Production**, sem bancos automáticos por publicação. **Confira:** é outro projeto Neon, com outras credenciais; não é uma cópia do banco de desenvolvimento.
 
@@ -53,7 +53,7 @@ Comece depois de conferir a inscrição de teste no ambiente anterior. A publica
 
    Para abrir a rodada até o fim de 01/12/2026 em Brasília, defina `PILOTO_ATIVO=true` e `PILOTO_ATE=2026-12-01` como **Config** nas variáveis da **API** e publique a API com a migration aplicada. Ela encerra os envios à meia-noite de 02/12 em Brasília (03:00 UTC). [Medição do piloto](medicao-do-piloto.md)
 
-4. **GitHub → PR da develop para main:** Renan e Atena publicam a versão aprovada. A mudança de migrations no push aciona **Migrar banco** para produção. Se não houve mudança nesses arquivos, ou se a execução anterior pulou por falta do segredo, use **Actions → Migrar banco → Run workflow → main** uma vez. Confira se o passo **Aplicar as migrations** terminou com “Migration concluída até head” na `main` e se a publicação da API está pronta. A publicação e a migration são processos separados. Mantenha a folha de produção oculta até concluir os dois.
+4. **GitHub → PR da develop para main:** Renan e o time publicam a versão aprovada. A mudança de migrations no push aciona **Migrar banco** para produção. Se não houve mudança nesses arquivos, ou se a execução anterior pulou por falta do segredo, use **Actions → Migrar banco → Run workflow → main** uma vez. Confira se o passo **Aplicar as migrations** terminou com “Migration concluída até head” na `main` e se a publicação da API está pronta. A publicação e a migration são processos separados. Mantenha a folha de produção oculta até concluir os dois.
 
 5. **GitHub → Actions → Coletar Congresso → Run workflow → main:** deixe as datas vazias para carregar os sete dias completos anteriores. **Confira:** resumo das duas Casas, commit publicado na `main` e ausência de falhas. Não copie a edição de prova do banco local. A edição real precisa do preparo e da revisão da #22; só a coleta não a publica.
 

@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-esta-senha}
     ports:
       # 5433 no computador, para não brigar com um PostgreSQL instalado nele na 5432.
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:

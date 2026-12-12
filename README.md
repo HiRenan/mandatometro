@@ -10,7 +10,18 @@ O Mandatômetro ensina como funciona a política brasileira a partir do que o Co
 
 [![Testes da versão publicada](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml?query=branch%3Amain) [![Conferência da demo](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml?query=branch%3Amain)
 
-[Funcionalidades](#o-que-ele-faz) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Time](#time)
+[Roteiro da demonstração](#roteiro-da-demonstração) · [Funcionalidades](#o-que-ele-faz) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Time](#time)
+
+## Roteiro da demonstração
+
+1. Na [página inicial](https://mandatometro.com.br/), avance pelos cinco passos de um projeto de lei e abra a fonte oficial de um deles.
+2. Na [trilha do processo legislativo](https://mandatometro.com.br/trilhas/processo-legislativo), leia [O projeto passa pelas comissões](https://mandatometro.com.br/trilhas/processo-legislativo/o-projeto-passa-pelas-comissoes) e responda ao [quiz](https://mandatometro.com.br/trilhas/processo-legislativo/quiz) para conferir a explicação de cada resposta.
+3. No [Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes), decida o próximo passo do projeto sobre celulares nas escolas e compare sua escolha com o que aconteceu no Congresso.
+4. Na [ficha de Ana Paula Lima](https://mandatometro.com.br/parlamentares/362-ana-paula-lima), confira os votos, veja em **Com o partido** quantas vezes ela acompanhou a maioria da bancada e compare o patrimônio declarado ao TSE entre eleições.
+5. Na [votação](https://mandatometro.com.br/votacoes/47), compare o placar geral com o de um partido e filtre a lista nominal para ver quem votou como.
+6. Na [edição do jornal legislativo](https://mandatometro.com.br/edicoes/2), leia as explicações e confira a fonte oficial de cada item.
+
+Para rodar o projeto no seu computador, siga [Tudo no Docker](#tudo-no-docker).
 
 ## O problema
 
@@ -35,13 +46,15 @@ Na trilha **Acesso à educação**, o Mandatômetro se propõe a ensinar como o 
 - **[Busca](https://mandatometro.com.br).** Use a lupa do cabeçalho, Ctrl+K ou ⌘K para procurar nas trilhas, nos artigos e nas edições recentes. A busca aceita o começo das palavras com ou sem acento e roda no navegador.
 - **[Conta opcional](https://mandatometro.com.br/cadastro).** As trilhas, os jogos e a inscrição na newsletter são abertos. O navegador guarda os artigos lidos e a conta permite continuar em outro aparelho. [Meu perfil](https://mandatometro.com.br/perfil)
 - **Opinião de quem usa.** O formulário recebe comentários sobre o site e uma nota opcional, sem pedir nome ou e-mail. [Dê sua opinião](https://mandatometro.com.br/opiniao)
-- **[Painel da administradora](https://mandatometro.com.br/painel).** A administradora revisa os textos e as fontes antes de publicar a edição semanal. A página de números reúne dados agregados de visitas, contas, leituras, newsletter, piloto e coletas. [Números do site](https://mandatometro.com.br/painel/numeros)
+- **[Painel da administradora](https://mandatometro.com.br/painel).** A administradora revisa os textos e as fontes antes de publicar a edição semanal. A página de números reúne dados agregados de visitas, contas, leituras, newsletter, piloto e coletas. Para quem não entrou, `/painel` responde HTTP 200 só com a moldura “Verificando sua sessão…”, e a API protege os dados do painel respondendo HTTP 404 a quem não é administradora. [Números do site](https://mandatometro.com.br/painel/numeros)
 
 O histórico das decisões de produto está nos ADRs. [MVP](docs/adr/0002-mvp.md) · [Conta opcional](docs/adr/0003-login-opcional.md)
 
 ## Piloto
 
-Participantes de 18 anos ou mais respondem às mesmas perguntas antes e depois de ler a trilha do processo legislativo. Um código aleatório liga as duas etapas no mesmo navegador. O relatório compara os acertos de quem completou ambas. [Página do piloto](https://mandatometro.com.br/piloto) · [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
+A coleta terminou em **01/12/2026**. A [página do piloto](https://mandatometro.com.br/piloto) avisa do encerramento e oferece a trilha e o quiz final ([#369](https://github.com/HiRenan/mandatometro/issues/369)). O time ainda não publicou resultados.
+
+No piloto, participantes de 18 anos ou mais respondiam às mesmas 12 perguntas antes e depois de ler a trilha do processo legislativo. Um código aleatório ligava as duas etapas no mesmo navegador. O relatório compara as médias de acertos antes e depois para os códigos com as duas etapas concluídas. [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
 
 ## Fontes
 
@@ -62,7 +75,7 @@ O guia de contribuição prevê o uso opcional do Devin. A consulta ao históric
 
 ## Stack
 
-O site usa TypeScript, React e TanStack Start. O backend usa Python 3.13, FastAPI e SQLAlchemy, com Alembic para migrations no PostgreSQL. O Turborepo roda as tarefas do monorepo, e o Docker Compose sobe o ambiente local com PostgreSQL 17 e pgvector.
+O site usa TypeScript, React e TanStack Start. O backend usa Python 3.13, FastAPI e SQLAlchemy, com Alembic para migrations no PostgreSQL. O Turborepo roda as tarefas do monorepo, e o Docker Compose sobe o ambiente local com PostgreSQL 17 e pgvector. A primeira migration habilita o pgvector, mas o uso de vetores fica para depois do MVP.
 
 O cliente TypeScript é gerado com hey-api a partir do contrato OpenAPI da API. [Contrato OpenAPI](apps/backend/openapi.json) · [ADR da stack](docs/adr/0001-stack.md)
 
@@ -89,6 +102,29 @@ A agenda de sábado coleta a legislação federal pelo Senado e os destaques do 
 A API registra inscrições, contas, progresso de leitura, contagens de visita e tentativas do piloto no PostgreSQL. O envio de domingo, quando a agenda está ativa, usa `edicao enviar` para mandar pelo Resend a edição publicada naquela semana. Os avisos de conta que ficam pendentes podem ser retomados pelo workflow de avisos. [Envio e leitura pública](docs/newsletter.md#newsletter-envio-e-leitura-pública) · [Cadastro de contas](#cadastro-de-contas)
 
 O workflow de migrations aplica `alembic upgrade head` no banco do ambiente escolhido. [Migrations na hospedagem](docs/hospedagem.md#como-as-tarefas-funcionam)
+
+O site publica [robots.txt](apps/web/public/robots.txt), [sitemap.xml](apps/web/public/sitemap.xml) e [llms.txt](apps/web/public/llms.txt) na raiz do domínio para orientar buscadores e outros leitores automáticos.
+
+### O que aparece no ar e onde está no código
+
+As rotas ficam em [`apps/web/src/routes/`](apps/web/src/routes/), o conteúdo em [`apps/web/conteudo/`](apps/web/conteudo/) e a API e as coletas em [`apps/backend/src/mandatometro/`](apps/backend/src/mandatometro/).
+
+| Página no ar | Rota do site | De onde vêm os dados |
+| --- | --- | --- |
+| [Inicial](https://mandatometro.com.br/) | [`index.tsx`](apps/web/src/routes/index.tsx) | O passo a passo vem de [`conteudo/trilhas/processo-legislativo/infografico.md`](apps/web/conteudo/trilhas/processo-legislativo/infografico.md). |
+| [Trilhas](https://mandatometro.com.br/trilhas), [trilha](https://mandatometro.com.br/trilhas/processo-legislativo) e [artigo](https://mandatometro.com.br/trilhas/processo-legislativo/o-projeto-passa-pelas-comissoes) | [`trilhas/index.tsx`](apps/web/src/routes/trilhas/index.tsx), [`trilhas/$trilha/index.tsx`](apps/web/src/routes/trilhas/$trilha/index.tsx) e [`trilhas/$trilha/$artigo.tsx`](apps/web/src/routes/trilhas/$trilha/$artigo.tsx) | [`conteudo/trilhas/`](apps/web/conteudo/trilhas/) reúne o `trilha.md` e os artigos de cada trilha. |
+| [Quiz](https://mandatometro.com.br/trilhas/processo-legislativo/quiz) e [quiz final](https://mandatometro.com.br/trilhas/processo-legislativo/quiz-final) | [`trilhas/$trilha/quiz.tsx`](apps/web/src/routes/trilhas/$trilha/quiz.tsx) e [`trilhas/$trilha/quiz-final.tsx`](apps/web/src/routes/trilhas/$trilha/quiz-final.tsx) | [`conteudo/trilhas/processo-legislativo/`](apps/web/conteudo/trilhas/processo-legislativo/) contém `quiz.md` e `quiz-final.md`. |
+| [Jogos](https://mandatometro.com.br/jogos) e [Jogo da 6x1](https://mandatometro.com.br/jogos/6x1) | [`jogos/index.tsx`](apps/web/src/routes/jogos/index.tsx) e [`jogos/$jogo.tsx`](apps/web/src/routes/jogos/$jogo.tsx) | [`conteudo/jogo/`](apps/web/conteudo/jogo/) reúne os roteiros e as fontes de cada cena. |
+| [Parlamentares](https://mandatometro.com.br/parlamentares) e [ficha](https://mandatometro.com.br/parlamentares/362-ana-paula-lima) | [`parlamentares/index.tsx`](apps/web/src/routes/parlamentares/index.tsx) e [`parlamentares/$id.tsx`](apps/web/src/routes/parlamentares/$id.tsx) | [`api/parlamentares.py`](apps/backend/src/mandatometro/api/parlamentares.py) usa as coletas da [Câmara](apps/backend/src/mandatometro/coleta/camara.py) e do [Senado](apps/backend/src/mandatometro/coleta/senado.py), além das [biografias](apps/backend/src/mandatometro/coleta/biografias.py). |
+| [Patrimônio](https://mandatometro.com.br/parlamentares/362-ana-paula-lima#patrimonio) | [`parlamentares/$id.tsx`](apps/web/src/routes/parlamentares/$id.tsx) | [`api/parlamentares.py`](apps/backend/src/mandatometro/api/parlamentares.py) combina [candidaturas](apps/backend/src/mandatometro/coleta/tse.py), [bens do TSE](apps/backend/src/mandatometro/coleta/tse_bens.py) e [IPCA](apps/backend/src/mandatometro/coleta/ipca.py). |
+| [Votação](https://mandatometro.com.br/votacoes/47) | [`votacoes/$id.tsx`](apps/web/src/routes/votacoes/$id.tsx) | [`api/votacoes.py`](apps/backend/src/mandatometro/api/votacoes.py) usa os votos da [Câmara](apps/backend/src/mandatometro/coleta/camara.py) e do [Senado](apps/backend/src/mandatometro/coleta/senado.py) e os [vídeos das sessões](apps/backend/src/mandatometro/coleta/videos.py). |
+| [Edições](https://mandatometro.com.br/edicoes) e [edição](https://mandatometro.com.br/edicoes/2) | [`edicoes/index.tsx`](apps/web/src/routes/edicoes/index.tsx) e [`edicoes/$id.tsx`](apps/web/src/routes/edicoes/$id.tsx) | [`api/edicoes.py`](apps/backend/src/mandatometro/api/edicoes.py) lê as edições publicadas. A redação usa votações das duas Casas e pode incluir atos da [legislação federal](apps/backend/src/mandatometro/coleta/legislacao.py) e dos [destaques do Diário Oficial](apps/backend/src/mandatometro/coleta/destaques.py). |
+| [Newsletter](https://mandatometro.com.br/#newsletter) | [`index.tsx`](apps/web/src/routes/index.tsx) e [`newsletter/sair.tsx`](apps/web/src/routes/newsletter/sair.tsx) | [`api/newsletter.py`](apps/backend/src/mandatometro/api/newsletter.py) recebe inscrições e pedidos de saída. |
+| [Busca no cabeçalho](https://mandatometro.com.br/) | [`__root.tsx`](apps/web/src/routes/__root.tsx) | O navegador busca em [`conteudo/trilhas/`](apps/web/conteudo/trilhas/) e nas edições recentes de [`api/edicoes.py`](apps/backend/src/mandatometro/api/edicoes.py). |
+| [Conta](https://mandatometro.com.br/cadastro), [login](https://mandatometro.com.br/login) e [perfil](https://mandatometro.com.br/perfil) | [`cadastro/index.tsx`](apps/web/src/routes/cadastro/index.tsx), [`login.tsx`](apps/web/src/routes/login.tsx) e [`perfil.tsx`](apps/web/src/routes/perfil.tsx) | [`api/contas.py`](apps/backend/src/mandatometro/api/contas.py) cuida da conta, da sessão e do progresso de leitura. |
+| [Opinião](https://mandatometro.com.br/opiniao) | [`opiniao.tsx`](apps/web/src/routes/opiniao.tsx) | [`api/opinioes.py`](apps/backend/src/mandatometro/api/opinioes.py) recebe o comentário e a nota opcional. |
+| [Painel](https://mandatometro.com.br/painel), [números](https://mandatometro.com.br/painel/numeros) e [opiniões](https://mandatometro.com.br/painel/opinioes) | [`_autenticado/painel.tsx`](apps/web/src/routes/_autenticado/painel.tsx), [`_autenticado/painel_.numeros.tsx`](apps/web/src/routes/_autenticado/painel_.numeros.tsx) e [`_autenticado/painel_.opinioes.tsx`](apps/web/src/routes/_autenticado/painel_.opinioes.tsx) | [`api/painel.py`](apps/backend/src/mandatometro/api/painel.py) dá acesso à revisão da edição, aos [números do site](apps/backend/src/mandatometro/api/numeros.py) e às opiniões recebidas. |
+| [Piloto](https://mandatometro.com.br/piloto) | [`piloto.tsx`](apps/web/src/routes/piloto.tsx) | [`api/piloto.py`](apps/backend/src/mandatometro/api/piloto.py) informa a situação da coleta. As perguntas são as do [`conteudo/trilhas/processo-legislativo/quiz-final.md`](apps/web/conteudo/trilhas/processo-legislativo/quiz-final.md). |
 
 ## Modelo de dados
 
@@ -392,9 +428,18 @@ cp .env.example .env
 
 ### Tudo no Docker
 
-No `.env`, aponte `API_URL` para a porta 8000 do IP do computador na rede local. Se o computador usa o IP `192.168.1.20`, o valor é `http://192.168.1.20:8000`. O navegador e o contêiner do site precisam alcançar esse mesmo endereço.
+Para consultar edições, parlamentares e votações localmente, recomendamos o modo [Desenvolvimento](#desenvolvimento). Com apenas o banco no Docker, o site e o navegador alcançam a API em `http://localhost:8000`. Para ver os dados da demonstração sem fazer as coletas, siga o [roteiro da demonstração](#roteiro-da-demonstração).
 
-`docker compose up --build` sobe o banco, a API e o site. A API aplica as migrations ao subir. Abra o [site local](http://localhost:3001) ou a [documentação da API](http://localhost:8000/docs). Para o desenvolvimento com recarga automática descrito abaixo, site e API rodam no computador e podem usar o `API_URL=http://localhost:8000` do arquivo de exemplo.
+Para rodar os três serviços no Docker, siga estes passos.
+
+1. No `.env`, troque `localhost` em `API_URL` pelo IP do computador na rede local. Dentro do contêiner do site, `localhost` aponta para o próprio contêiner. O endereço precisa funcionar tanto nele quanto no navegador. Por exemplo, se o IP for `192.168.1.20`, use esta linha.
+
+   ```dotenv
+   API_URL=http://192.168.1.20:8000
+   ```
+
+2. Na raiz do repositório, rode `docker compose up --build`. A API aplica as migrations ao subir. Repita o build se mudar o endereço da API.
+3. Abra o [site local](http://localhost:3001) ou a [documentação da API](http://localhost:8000/docs).
 
 ### Desenvolvimento
 
@@ -423,7 +468,7 @@ uv run alembic revision --autogenerate --rev-id NNNN -m "descricao da mudanca"
 
 ### Checagens
 
-Rode na raiz do repositório.
+Rode na raiz do repositório. Em um clone novo, rode `pnpm check-types` antes de `pnpm test` para gerar `apps/web/src/routeTree.gen.ts`, que o router importa e o Git ignora.
 
 ```bash
 pnpm lint          # Biome no TypeScript e Ruff no Python

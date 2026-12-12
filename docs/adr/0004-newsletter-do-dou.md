@@ -3,6 +3,8 @@
 - **Data:** 18/11/2026
 - **Status:** aceita
 
+> **Atualização de 19/11/2026.** O [ADR 0005](0005-legislacao-federal-na-newsletter.md) substituiu o INLABS pela lista de legislação federal do Senado. O [ADR 0006](0006-destaques-do-dou.md) acrescentou os destaques do Diário Oficial publicados pela Imprensa Nacional.
+
 ## Contexto
 
 O [ADR 0002](0002-mvp.md) definiu a newsletter como "o que o Congresso votou na semana": a coleta lê as APIs da Câmara e do Senado, o LLM escreve o rascunho e uma pessoa do time revisa antes de publicar (#22 e #39). É o que está no ar.
