@@ -18,6 +18,7 @@ def banco(engine_de_teste):
     def limpar():
         with engine_de_teste.begin() as conexao:
             conexao.execute(delete(LimitePiloto))
+            conexao.execute(delete(LimiteInscricao))
 
     limpar()
     yield engine_de_teste
@@ -68,17 +69,28 @@ def test_retry_after_arredonda_para_cima(banco):
 
 
 def test_relogio_do_banco_e_cota_independente_da_newsletter(banco):
-    consulta = select(LimiteInscricao)
+    consulta = select(LimiteInscricao.janela, LimiteInscricao.quantidade)
     minuto_do_banco = select(func.date_trunc("minute", func.clock_timestamp()))
-    with banco.connect() as conexao:
-        inscricoes_antes = set(conexao.execute(consulta))
+    with banco.begin() as conexao:
         inicio = conexao.scalar(minuto_do_banco)
+        conexao.execute(
+            LimiteInscricao.__table__.insert(),
+            [
+                {"janela": inicio - timedelta(minutes=3), "quantidade": 2},
+                {"janela": inicio, "quantidade": 5},
+            ],
+        )
+        inscricoes_antes = set(conexao.execute(consulta))
+    assert len(inscricoes_antes) == 2
     consumir_cota(banco, 120)
     with banco.connect() as conexao:
         fim = conexao.scalar(minuto_do_banco)
-        janela = conexao.scalars(select(LimitePiloto.janela)).one()
+        janela, quantidade = conexao.execute(
+            select(LimitePiloto.janela, LimitePiloto.quantidade)
+        ).one()
         inscricoes_depois = set(conexao.execute(consulta))
     assert inicio <= janela <= fim
+    assert quantidade == 1
     assert inscricoes_depois == inscricoes_antes
 
 
