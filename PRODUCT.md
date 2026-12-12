@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Eleitores,** principalmente de 20 a 40 anos, a quem falta conhecimento sobre o sistema político brasileiro: como nasce uma lei, quem decide o quê e como o Congresso vota (ADR 0002).
-- **Onde leem:** no celular e no computador, na mesma medida (Renan, 09/11/2026). O piloto tem os dois casos: quem chega por um link do Instagram ou do WhatsApp e uma turma do Senai, numa aula.
+- **Onde leem:** no celular e no computador, na mesma medida (Renan, 09/11/2026). Os usos incluem quem chega por um link do Instagram ou do WhatsApp e quem participa de uma aula.
 - **O que vêm fazer:** entender, num artigo curto, um passo de como a política funciona, conferir a fonte oficial e voltar depois de onde pararam, sem criar conta.
 - **O júri do Hack Brasil 2026** também usa o site: avalia a demo, o vídeo de até 3 minutos e o repositório. Um jurado que se inscreve na newsletter no meio da semana já recebe a última edição (ADR 0002).
 
@@ -22,7 +22,7 @@ O Mandatômetro ensina como funciona a política brasileira, em linguagem simple
 
 O projeto concorre na trilha Acesso à educação do Hack Brasil 2026. O regulamento (item 5.4) exige que o problema e o público estejam dentro dessa trilha. Aprender é a função principal do site. A entrega em 30/11/2026 pede repositório público, demo no ar e vídeo de até 3 minutos.
 
-O sucesso se mede no piloto, com cerca de 50 pessoas (uma turma do Senai e o Instagram), pelo quanto elas acertam no quiz antes e depois da trilha. O porquê do MVP está no [ADR 0002](docs/adr/0002-mvp.md); o do login opcional, no [ADR 0003](docs/adr/0003-login-opcional.md); e o do Diário Oficial na newsletter, no [ADR 0004](docs/adr/0004-newsletter-do-dou.md). As fontes dos atos estão no [ADR 0005](docs/adr/0005-legislacao-federal-na-newsletter.md) e no [ADR 0006](docs/adr/0006-destaques-do-dou.md).
+A atividade opcional mede quantas perguntas cada participante acerta antes e depois de ler a trilha de processo legislativo. A comparação considera quem concluiu as duas etapas. O [ADR 0002](docs/adr/0002-mvp.md) explica o escopo inicial, o [ADR 0003](docs/adr/0003-login-opcional.md) explica o login opcional e o [ADR 0004](docs/adr/0004-newsletter-do-dou.md) registra a decisão sobre o Diário Oficial na newsletter. As fontes dos atos estão no [ADR 0005](docs/adr/0005-legislacao-federal-na-newsletter.md) e no [ADR 0006](docs/adr/0006-destaques-do-dou.md).
 
 ## Positioning
 
@@ -63,7 +63,7 @@ A política explicada em linguagem simples e de forma interativa, a partir de ca
 
 - **O site tem quatro trilhas e 28 artigos.** Os textos ficam em Markdown na pasta `apps/web/conteudo/trilhas/`.
 - **A pesquisa sobre o que o eleitor sabe de política está no `docs/problema.md`.** Nenhuma tela afirma números sobre o eleitor sem essa fonte.
-- **A coleta do piloto terminou em 01/12/2026.** O time ainda não publicou resultados. [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
+- **A atividade de processo legislativo compara os acertos antes e depois da trilha.** O relatório agrega os resultados das duas etapas no mesmo navegador. [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
 
 ## Product Principles
 
