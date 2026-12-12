@@ -6,6 +6,7 @@ O site foi feito para o Hack Brasil 2026, na trilha Acesso à educação, e tem 
 
 ## O que o site oferece
 
+- [Simulador de votação](https://mandatometro.com.br/#simulador): Compare o mesmo placar em um projeto de lei ordinária e uma proposta de emenda à Constituição. O exemplo usa votos fictícios no Senado e traz a fonte oficial.
 - [Trilhas](https://mandatometro.com.br/trilhas): Artigos curtos, em linguagem simples, sobre a Constituição, os Três Poderes, os direitos e deveres e o processo legislativo. A trilha do processo legislativo tem um infográfico de como uma ideia vira lei e dois quizzes.
 - [Jogos](https://mandatometro.com.br/jogos): Você decide o próximo passo de uma proposta real no Congresso e depois vê o que aconteceu de fato, com a fonte.
 - [Parlamentares](https://mandatometro.com.br/parlamentares): Consulte os deputados federais e senadores em exercício por estado. Veja o partido, os mandatos, os votos, quando cada parlamentar votou com a maioria do partido ou divergiu e o patrimônio declarado ao TSE.

@@ -1,0 +1,184 @@
+/* A mesma tinta dos votos reais. O quadrado cheio e o vazado distinguem
+ * os lados do placar sem atribuir uma cor ao voto. */
+@layer components {
+	.praticar-na-inicial {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 1.25rem;
+	}
+
+	.simulador {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+		padding: clamp(2rem, 5vw, 5rem) var(--margem);
+		border-top: 2px solid var(--tinta);
+		font-family: var(--font-serif);
+		line-height: 1.5;
+	}
+
+	.pergunta-do-placar h2 {
+		--letra: clamp(2.625rem, 1.5rem + 4vw, 5.5rem);
+		margin-block: 0.75rem 1rem;
+	}
+
+	.placar-simulado {
+		display: grid;
+		width: min(100%, 25rem);
+		justify-self: center;
+		font-family: var(--font-sans);
+		text-align: center;
+	}
+
+	.placar-simulado svg {
+		justify-self: center;
+		width: min(78%, 17rem);
+	}
+
+	.contagem-simulada {
+		display: flex;
+		justify-content: space-evenly;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin-block: 0.5rem 1rem;
+		font-weight: 800;
+		text-transform: var(--caixa-alta);
+	}
+
+	.contagem-simulada span {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.contagem-simulada span::before {
+		content: "" / "";
+		width: 0.875rem;
+		height: 0.875rem;
+		border: 2px solid;
+	}
+
+	.contagem-simulada span:first-child::before {
+		background: currentColor;
+	}
+
+	.contagem-simulada b {
+		font-stretch: 62%;
+		font-weight: 900;
+		font-size: clamp(2.25rem, 4.5vw, 4.25rem);
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+
+	.ajuste-do-placar {
+		display: grid;
+		/* Com fonte a 200%, os botões ainda deixam metade da linha para a barra. */
+		grid-template-columns: min(3rem, 20%) minmax(0, 1fr) min(3rem, 20%);
+		gap: min(1rem, 4%);
+	}
+
+	.ajuste-do-placar button {
+		display: grid;
+		place-items: center;
+		min-height: 3rem;
+		border: 2px solid;
+		font-size: 1.75rem;
+		font-weight: 800;
+		line-height: 1;
+	}
+
+	.ajuste-do-placar button:enabled:hover,
+	.ajuste-do-placar button:enabled:active {
+		color: var(--papel);
+		background: var(--tinta);
+		border-color: var(--tinta);
+	}
+
+	.ajuste-do-placar button:disabled {
+		color: var(--tinta-suave);
+		border-style: dashed;
+		cursor: default;
+	}
+
+	.ajuste-do-placar input {
+		width: 100%;
+		min-height: 3rem;
+		accent-color: var(--tinta);
+		cursor: pointer;
+	}
+
+	.resumo-do-placar {
+		margin-top: 0.75rem;
+		font-size: 1.1875rem;
+		font-weight: 800;
+	}
+
+	.dica-do-placar {
+		color: var(--tinta-suave);
+	}
+
+	.regras-do-placar > div {
+		padding-block: 1rem;
+		border-block-start: 1px solid;
+	}
+
+	.regras-do-placar > div:last-child {
+		border-block-end: 1px solid;
+	}
+
+	.regras-do-placar dt {
+		font-family: var(--font-sans);
+		font-weight: 800;
+		font-size: 1.125rem;
+		line-height: 1.3;
+	}
+
+	.regras-do-placar dd {
+		margin-top: 0.5rem;
+	}
+
+	.regras-do-placar dd strong {
+		font-family: var(--font-sans);
+		font-weight: 800;
+	}
+
+	.fonte-do-placar {
+		justify-self: start;
+	}
+
+	@media (width >= 56rem) {
+		.simulador {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+			column-gap: clamp(2rem, 7vw, 7rem);
+		}
+
+		.pergunta-do-placar h2 {
+			--recuo: 50cqi;
+		}
+
+		.placar-simulado {
+			width: min(100%, 33rem);
+			align-self: center;
+			grid-column: 2;
+			grid-row: 1 / 4;
+		}
+
+		.placar-simulado svg {
+			width: 100%;
+		}
+	}
+
+	@media (scripting: none) {
+		.ajuste-do-placar,
+		.dica-do-placar {
+			display: none;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.contagem-simulada span:first-child::before {
+			border-width: 0.4375rem;
+		}
+	}
+}

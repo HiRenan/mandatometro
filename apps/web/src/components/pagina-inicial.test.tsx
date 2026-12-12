@@ -504,7 +504,9 @@ describe("página inicial", () => {
 	it("sem a API, não pede dado nenhum e não fala do que ainda não existe", async () => {
 		const tela = await mostrar();
 
-		expect(tela.querySelector("form, input, select, textarea")).toBeNull();
+		expect(
+			tela.querySelector("form, input:not([type=range]), select, textarea"),
+		).toBeNull();
 		expect(tela.querySelector('a[href^="/edicoes"]')).toBeNull();
 		expect(tela.textContent).not.toMatch(
 			/status da api|newsletter|inscri|edições|quiz|em breve|em construção/i,
@@ -517,9 +519,9 @@ describe("página inicial", () => {
 		const folha = screen.getByRole("region", { name: "O jornal legislativo" });
 		expect(tela.querySelectorAll("form")).toHaveLength(1);
 		expect(
-			[...tela.querySelectorAll("input, select, textarea")].map((campo) =>
-				campo.getAttribute("type"),
-			),
+			[
+				...tela.querySelectorAll("input:not([type=range]), select, textarea"),
+			].map((campo) => campo.getAttribute("type")),
 		).toEqual(["email"]);
 		expect(folha.querySelector("form")).not.toBeNull();
 		expect(
@@ -609,10 +611,15 @@ describe("página inicial", () => {
 		expect(titulo.closest("section.cartaz")).not.toBeNull();
 	});
 
-	it("sem o caminho, fica com a abertura e o botão", async () => {
+	it("sem o caminho, mantém o simulador e o botão para começar a trilha", async () => {
 		await mostrar({ trilha: pagina.trilha });
 
-		expect(screen.queryByRole("region")).toBeNull();
+		expect(
+			screen.queryByRole("region", { name: pagina.caminho?.titulo }),
+		).toBeNull();
+		expect(
+			screen.getByRole("region", { name: "Quantos votos bastam?" }),
+		).toBeTruthy();
 		expect(
 			screen
 				.getByRole("link", { name: "Começar a trilha" })

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { LinkDeAcao } from "@/components/acao-de-texto";
+import { AcaoDeTexto, LinkDeAcao } from "@/components/acao-de-texto";
 import type { PaginaInicial as Dados } from "@/lib/conteudo";
 import { fraseDoProgresso, tamanhoDaTrilha } from "@/lib/formatar";
 import { contarLidos, primeiroNaoLido, useArtigosLidos } from "@/lib/progresso";
@@ -10,6 +10,7 @@ import { InfograficoEmLinha } from "./infografico-em-linha";
 import { InscricaoNaNewsletter } from "./inscricao-na-newsletter";
 import { Palavras } from "./palavras";
 import { QuemRepresenta } from "./parlamentares/quem-representa";
+import { SimuladorDeVotacao } from "./simulador-de-votacao";
 
 // O título em duas linhas: a de cima, na letra do cartaz; a de baixo, em letra de
 // máquina, com a tira das cinco fitas riscada embaixo.
@@ -19,7 +20,7 @@ const FRASE = "um passo de cada vez.";
 /**
  * A página inicial: o cartaz, com o título gigante, o painel de azulejos, o que
  * é o Mandatômetro, para quem ele é e os caminhos para a trilha e os jogos;
- * depois, o caminho de um projeto de lei, passo a passo, o bloco "Quem representa
+ * depois, o simulador, o caminho de um projeto de lei, o bloco "Quem representa
  * o seu estado" e a folha da inscrição na newsletter, com o link das edições. A partir do lg, o painel fica à
  * direita, de cima a baixo; antes disso, é uma faixa de duas fileiras no alto.
  */
@@ -117,7 +118,10 @@ export function PaginaInicial({
 								</Link>
 							)}
 						</p>
-						<LinkDeAcao to="/jogos" texto="Explorar os jogos" />
+						<div className="praticar-na-inicial">
+							<AcaoDeTexto href="#simulador" texto="Simular votação" />
+							<LinkDeAcao to="/jogos" texto="Explorar os jogos" />
+						</div>
 					</div>
 					<p className="para-quem">
 						{parlamentares &&
@@ -127,6 +131,7 @@ export function PaginaInicial({
 					</p>
 				</div>
 			</section>
+			<SimuladorDeVotacao />
 			{caminho && <InfograficoEmLinha caminho={caminho} trilha={trilha} />}
 			{parlamentares && <QuemRepresenta className="revelar" />}
 			{newsletter && (
