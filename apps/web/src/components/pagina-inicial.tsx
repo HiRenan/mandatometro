@@ -8,14 +8,8 @@ import { Painel } from "./azulejo";
 import { BOTAO_CONTINUAR, SETA_DO_BOTAO } from "./botao-continuar";
 import { InfograficoEmLinha } from "./infografico-em-linha";
 import { InscricaoNaNewsletter } from "./inscricao-na-newsletter";
-import { Palavras } from "./palavras";
 import { QuemRepresenta } from "./parlamentares/quem-representa";
 import { SimuladorDeVotacao } from "./simulador-de-votacao";
-
-// O título em duas linhas: a de cima, na letra do cartaz; a de baixo, em letra de
-// máquina, com a tira das cinco fitas riscada embaixo.
-const TITULO = "Entenda a política brasileira,";
-const FRASE = "um passo de cada vez.";
 
 /**
  * A página inicial: o cartaz, com o título gigante, o painel de azulejos, o que
@@ -67,19 +61,8 @@ export function PaginaInicial({
 					className="mural"
 					sozinho
 				/>
-				{/* Com a letra grande, o título cresce até "BRASILEIRA," encostar nas
-				    margens (o letra-com-teto do index.css). As palavras tombam no lugar
-				    uma a uma: o leitor de tela lê o título corrido, pelo aria-label. */}
-				<h1
-					aria-label={`${TITULO} ${FRASE}`}
-					className="titulo-condensado letra-com-teto [--palavra:4.72]"
-				>
-					<span aria-hidden="true" className="caixa">
-						<Palavras texto={TITULO} />
-					</span>{" "}
-					<em aria-hidden="true">
-						<Palavras texto={FRASE} de={4} />
-					</em>
+				<h1 className="titulo-inicial titulo-condensado letra-com-teto [--palavra:4.72]">
+					Entenda a política brasileira, <em>um passo de cada vez.</em>
 				</h1>
 				<div className="cartaz-pe">
 					<p className="abertura">
@@ -128,6 +111,20 @@ export function PaginaInicial({
 							newsletter &&
 							"Veja como cada parlamentar votou e acompanhe o Congresso no jornal semanal. "}
 						Tudo com fontes oficiais, sem criar conta.
+						{newsletter && (
+							<span className="block">
+								{" "}
+								Cada edição do jornal passa por revisão humana.
+							</span>
+						)}
+					</p>
+					<p className="credito-da-inicial">
+						Criado para o Hack Brasil 2026.
+						<br />
+						<AcaoDeTexto
+							href="https://github.com/HiRenan/mandatometro#time"
+							texto="Equipe e código aberto"
+						/>
 					</p>
 				</div>
 			</section>

@@ -72,7 +72,7 @@ function marcaDaSecao(
 }
 
 /**
- * Os links das seções. O cabeçalho tem três listas iguais, com o mesmo nome, e
+ * Os links das seções. O cabeçalho identifica as três listas no HTML e
  * o CSS mostra uma de cada vez: a do meio no computador, a de baixo no tablet e
  * a do menu no celular. Assim, o Tab e o leitor de tela seguem a ordem da tela
  * em cada largura: no computador, o nome, os links, a busca e a conta; no
@@ -90,7 +90,7 @@ function LinksDoTopo({
 }) {
 	return (
 		<nav
-			aria-label="Principal"
+			aria-label={lugar === "meio" ? "Menu principal" : "Menu do tablet"}
 			className={lugar === "meio" ? "topo-nav-meio" : "topo-nav-baixo"}
 		>
 			<ul className="topo-links">
@@ -178,7 +178,7 @@ function MenuDoCelular({ links, caminho }: { links: Links; caminho: string }) {
 	}
 
 	return (
-		<nav aria-label="Principal" className="menu-do-celular">
+		<nav aria-label="Menu do celular" className="menu-do-celular">
 			<details ref={menu} onKeyDown={aoTeclar}>
 				<summary className="menu-do-celular-botao">
 					Menu

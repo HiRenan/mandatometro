@@ -15,6 +15,10 @@ O projeto do site na Vercel monta `apps/web` com o `apps/web/vercel.json` a cada
 
 Copie as URLs do banco e as chaves somente entre os campos de segredo dos painéis. Elas não vão para o projeto do site, conversas, issues ou PRs.
 
+**Configuração do backend.** A API na Vercel e as tarefas no GitHub Actions ignoram o arquivo `.env`. Se faltar uma variável, corrija o ambiente do serviço que a usa. A API exige `DATABASE_URL` na Vercel, inclusive em Preview. Confira os nomes e o escopo das variáveis sem imprimir os valores. O arquivo `.env` da raiz continua disponível no desenvolvimento local.
+
+O CI recusa arquivos `.env` e `.env.*` no Git, com exceção do modelo da raiz e do esquema público do site. Essa verificação não inspeciona o histórico. Se uma credencial for exposta, revogue-a no provedor, atualize os ambientes afetados e publique novamente.
+
 ## 1. Desenvolvimento — 10 passos, cerca de 30–45 minutos
 
 O tempo é uma estimativa; confirmação de conta, DNS e filas de publicação podem levar mais.
@@ -125,6 +129,31 @@ Depois de confirmar a migration 0014 no ambiente, abra **Actions → Coletar Con
 O modo usa as mesmas credenciais e a mesma fila da coleta e fica desmarcado por padrão. A agenda roda a coleta normal. O preenchimento grava temas e fontes temáticas à parte, o que preserva as revisões dos rascunhos. [Comando local](../README.md#como-rodar)
 
 Marcar **somente_videos** e **somente_temas** juntos faz a tarefa parar com erro antes de coletar. Rode um modo por vez.
+
+## Acompanhar o tempo das consultas
+
+Nos logs da API, filtre por `consulta=`. A partir de 300 ms, a API emite um aviso
+como `consulta=votos_partido duracao_ms=342`. Abaixo disso, a medição usa o nível
+`INFO` e só aparece quando o ambiente coleta esse nível do logger
+`mandatometro.db.desempenho`. O limite inicial serve para investigação e não interrompe a consulta.
+
+| Identificador | Operação medida |
+| --- | --- |
+| `parlamentares` | Lista em exercício com o partido mais recente |
+| `votos_por_valor` | Contagem de votos da ficha |
+| `votos_partido` | Comparação com os colegas do partido |
+| `votos_total` | Total para paginar os votos sem filtro de maioria |
+| `patrimonio` | Soma dos bens por eleição |
+| `painel_visitas` | Totais diários e páginas mais vistas nos últimos 30 dias |
+| `painel_totais` | Totais das tabelas do sistema |
+| `painel_fontes` | Última coleta por domínio |
+
+Depois de uma carga grande, compare os avisos de cada operação com os de uma janela
+de tráfego semelhante. Se os avisos se repetirem, confira o crescimento das tabelas
+no painel e examine o plano de execução em banco isolado. A duração inclui o tempo
+de acesso ao banco visto pela API, inclusive eventual abertura de conexão. Não
+calcule percentis do tráfego inteiro usando apenas os avisos. O monitor não grava
+SQL, argumentos, identificadores de pessoas nem resultados.
 
 ## Conferir o site no ar e proteger as branches
 

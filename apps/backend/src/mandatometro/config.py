@@ -1,10 +1,10 @@
 """Configuração lida das variáveis de ambiente.
 
-Os nomes e os valores de exemplo ficam no .env.example, na raiz do repositório. Rodando a partir
-de apps/backend, como fazem o turbo e o Alembic, o .env da raiz também é lido. Valor vazio conta
-como ausente. Na Vercel, DATABASE_URL é obrigatória.
+O .env da raiz só complementa o ambiente local. Valor vazio conta como ausente.
+Na Vercel, DATABASE_URL é obrigatória.
 """
 
+import os
 import re
 from datetime import date
 from functools import lru_cache
@@ -18,12 +18,12 @@ from sqlalchemy.exc import ArgumentError
 
 class Config(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file="../../.env", env_ignore_empty=True, extra="ignore", hide_input_in_errors=True
+        env_ignore_empty=True, extra="ignore", hide_input_in_errors=True
     )
 
     # A própria plataforma define VERCEL=1; fora dela, mantemos o pool do CLI/Compose.
     vercel: bool = False
-    database_url: str = Field(default="", repr=False)
+    database_url: str = Field(default="", repr=False, exclude=True)
     postgres_user: str = "mandatometro"
     postgres_db: str = "mandatometro"
     postgres_password: SecretStr | None = None
@@ -35,7 +35,7 @@ class Config(BaseSettings):
     resend_from: str | None = None
     firecrawl_api_key: SecretStr | None = None
     # Credenciais reservadas para a integração com o INLABS (ADR 0004).
-    inlabs_usuario: str | None = None
+    inlabs_usuario: str | None = Field(default=None, repr=False, exclude=True)
     inlabs_senha: SecretStr | None = None
     conta_chave: SecretStr | None = None
     conta_termo_versao: str | None = None
@@ -89,4 +89,9 @@ class Config(BaseSettings):
 
 @lru_cache
 def config() -> Config:
-    return Config()
+    # Decida antes de abrir o arquivo. Um .env não pode fornecer as credenciais da hospedagem.
+    if os.getenv("VERCEL_ENV") in {"production", "preview"}:
+        return Config(vercel=True)
+    if os.getenv("VERCEL") or os.getenv("GITHUB_ACTIONS"):
+        return Config()
+    return Config(_env_file="../../.env")

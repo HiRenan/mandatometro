@@ -1192,6 +1192,11 @@
 		display: block;
 	}
 
+	/* Na inicial, o título entra inteiro e preserva as palavras no HTML. */
+	.titulo-inicial {
+		animation: sobe 0.7s 0.08s var(--ease-suave) both;
+	}
+
 	.cartaz h1 em {
 		position: relative;
 		display: block;
@@ -1252,7 +1257,8 @@
 		align-content: start;
 	}
 
-	.para-quem {
+	.para-quem,
+	.credito-da-inicial {
 		max-width: 30rem;
 		font-family: var(--font-serif);
 		font-size: 1rem;
@@ -1380,6 +1386,11 @@
 		.cartaz-acao {
 			grid-row: 1 / span 2;
 			grid-column: 2;
+		}
+
+		/* Na inicial, o crédito ocupa a segunda linha, logo abaixo das ações. */
+		.cartaz-pe:has(> .credito-da-inicial) > .cartaz-acao {
+			grid-row: 1;
 		}
 	}
 

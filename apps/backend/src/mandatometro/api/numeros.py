@@ -23,6 +23,7 @@ from mandatometro.api.esquemas_numeros import (
     VisitasPainel,
 )
 from mandatometro.avisos.consulta import publicadas
+from mandatometro.db.desempenho import medir_consulta
 from mandatometro.db.modelos import (
     ArtigoLido,
     Ato,
@@ -173,16 +174,17 @@ def _visitas(conexao: Connection, hoje: date) -> VisitasPainel:
     primeiro = hoje - timedelta(days=29)
     periodo = Visita.dia.between(primeiro, hoje)
     total = func.sum(Visita.quantidade)
-    contagens = dict(
-        conexao.execute(select(Visita.dia, total).where(periodo).group_by(Visita.dia)).all()
-    )
-    paginas = conexao.execute(
-        select(Visita.caminho, total)
-        .where(periodo)
-        .group_by(Visita.caminho)
-        .order_by(total.desc(), Visita.caminho.collate("C"))
-        .limit(10)
-    )
+    with medir_consulta("painel_visitas"):
+        contagens = dict(
+            conexao.execute(select(Visita.dia, total).where(periodo).group_by(Visita.dia)).all()
+        )
+        paginas = conexao.execute(
+            select(Visita.caminho, total)
+            .where(periodo)
+            .group_by(Visita.caminho)
+            .order_by(total.desc(), Visita.caminho.collate("C"))
+            .limit(10)
+        )
     datas = (primeiro + timedelta(days=i) for i in range(30))
     return VisitasPainel(
         por_dia=[TotalDiario(dia=dia, total=contagens.get(dia, 0)) for dia in datas],
@@ -213,43 +215,45 @@ def _newsletter(conexao: Connection) -> NewsletterPainel:
 
 
 def _sistema(conexao: Connection) -> SistemaPainel:
-    contagens = (
-        conexao.execute(
-            select(
-                *(
-                    select(func.count()).select_from(modelo).scalar_subquery().label(rotulo)
-                    for rotulo, modelo in _TABELAS_COM_TOTAIS.items()
-                ),
-                select(func.count(func.distinct(ProposicaoTema.proposicao_id)))
-                .scalar_subquery()
-                .label("proposicoes_com_tema"),
-                select(func.count())
-                .where(VideoSessao.url_video.is_not(None))
-                .scalar_subquery()
-                .label("videos"),
+    with medir_consulta("painel_totais"):
+        contagens = (
+            conexao.execute(
+                select(
+                    *(
+                        select(func.count()).select_from(modelo).scalar_subquery().label(rotulo)
+                        for rotulo, modelo in _TABELAS_COM_TOTAIS.items()
+                    ),
+                    select(func.count(func.distinct(ProposicaoTema.proposicao_id)))
+                    .scalar_subquery()
+                    .label("proposicoes_com_tema"),
+                    select(func.count())
+                    .where(VideoSessao.url_video.is_not(None))
+                    .scalar_subquery()
+                    .label("videos"),
+                )
             )
+            .mappings()
+            .one()
         )
-        .mappings()
-        .one()
-    )
     # Interessa só o domínio de coleta, sem o trecho ou o endereço na resposta.
     dominio = func.substring(
         func.lower(Fonte.url), r"^https?://([a-z0-9.-]+)(?::[0-9]+)?(?:[/?#]|$)"
     )
-    coletas = (
-        conexao.execute(
-            select(
-                *(
-                    func.max(Fonte.coletado_em)
-                    .filter(or_(dominio == raiz, dominio.like(f"%.{raiz}")))
-                    .label(nome)
-                    for nome, raiz in _DOMINIOS_DAS_FONTES.items()
+    with medir_consulta("painel_fontes"):
+        coletas = (
+            conexao.execute(
+                select(
+                    *(
+                        func.max(Fonte.coletado_em)
+                        .filter(or_(dominio == raiz, dominio.like(f"%.{raiz}")))
+                        .label(nome)
+                        for nome, raiz in _DOMINIOS_DAS_FONTES.items()
+                    )
                 )
             )
+            .mappings()
+            .one()
         )
-        .mappings()
-        .one()
-    )
     return SistemaPainel(**contagens, ultimas_coletas=UltimasColetas(**coletas))
 
 

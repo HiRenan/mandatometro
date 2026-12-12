@@ -49,6 +49,7 @@ from mandatometro.api.esquemas import (
 )
 from mandatometro.db import sessao as sessao_do_banco
 from mandatometro.db import sessao_de_leitura_repetivel
+from mandatometro.db.desempenho import medir_consulta
 from mandatometro.db.modelos import (
     BemDeclarado,
     CandidaturaPatrimonio,
@@ -115,11 +116,12 @@ def listar_parlamentares(
     atuais = consulta.cte()
     partidos = _partidos_recentes().join(atuais, atuais.c.id == Voto.parlamentar_id).subquery()
     with sessao_do_banco() as sessao:
-        linhas = sessao.execute(
-            select(atuais, partidos.c.partido).outerjoin(
-                partidos, atuais.c.id == partidos.c.parlamentar_id
+        with medir_consulta("parlamentares"):
+            linhas = sessao.execute(
+                select(atuais, partidos.c.partido).outerjoin(
+                    partidos, atuais.c.id == partidos.c.parlamentar_id
+                )
             )
-        )
         return ListaParlamentares(
             parlamentares=sorted(
                 (
@@ -196,7 +198,9 @@ def _comparacoes_com_o_partido(
         consulta = consulta.where(voto_tem_tema(tema))
 
     comparacoes = {}
-    for votacao_id, grupo in groupby(sessao.execute(consulta), key=lambda linha: linha.votacao_id):
+    with medir_consulta("votos_partido"):
+        linhas = sessao.execute(consulta)
+    for votacao_id, grupo in groupby(linhas, key=lambda linha: linha.votacao_id):
         placar = list(grupo)
         primeiro = placar[0]
         if sum(opcao.total for opcao in placar) < 2:
@@ -234,13 +238,14 @@ def obter_parlamentar(id: IdCongresso):
         ).one_or_none()
         sigla = recente.partido if recente else None
         partido = sessao.get(Partido, sigla.strip().upper()) if sigla else None
-        contagem = dict(
-            sessao.execute(
-                select(Voto.valor, func.count())
-                .where(Voto.parlamentar_id == id)
-                .group_by(Voto.valor)
-            ).all()
-        )
+        with medir_consulta("votos_por_valor"):
+            contagem = dict(
+                sessao.execute(
+                    select(Voto.valor, func.count())
+                    .where(Voto.parlamentar_id == id)
+                    .group_by(Voto.valor)
+                ).all()
+            )
         comparacoes = Counter(
             com_o_partido for _, com_o_partido in _comparacoes_com_o_partido(sessao, id).values()
         )
@@ -337,23 +342,24 @@ def obter_patrimonio_parlamentar(id: IdCongresso):
     with sessao_do_banco() as sessao:
         if sessao.get(Parlamentar, id) is None:
             return JSONResponse({"erro": "parlamentar_nao_encontrado"}, status_code=404)
-        registros = sessao.execute(
-            select(
-                eleicao.ano,
-                eleicao.cargo,
-                eleicao.uf,
-                eleicao.resultado,
-                func.sum(BemDeclarado.valor_centavos),
-                Fonte.url,
-                Fonte.coletado_em,
-            )
-            .select_from(eleicao)
-            .join(Fonte, Fonte.id == eleicao.fonte_bens_id)
-            .outerjoin(BemDeclarado, BemDeclarado.candidatura_id == eleicao.id)
-            .where(eleicao.parlamentar_id == id)
-            .group_by(eleicao.id, Fonte.id)
-            .order_by(eleicao.ano)
-        ).all()
+        with medir_consulta("patrimonio"):
+            registros = sessao.execute(
+                select(
+                    eleicao.ano,
+                    eleicao.cargo,
+                    eleicao.uf,
+                    eleicao.resultado,
+                    func.sum(BemDeclarado.valor_centavos),
+                    Fonte.url,
+                    Fonte.coletado_em,
+                )
+                .select_from(eleicao)
+                .join(Fonte, Fonte.id == eleicao.fonte_bens_id)
+                .outerjoin(BemDeclarado, BemDeclarado.candidatura_id == eleicao.id)
+                .where(eleicao.parlamentar_id == id)
+                .group_by(eleicao.id, Fonte.id)
+                .order_by(eleicao.ano)
+            ).all()
         correcao, fatores = _correcao_ipca(sessao)
         eleicoes = []
         anterior = None
@@ -433,7 +439,8 @@ def listar_votos_parlamentar(
             comparacoes = {}
             if tema is not None:
                 filtros.append(voto_tem_tema(tema))
-            total = sessao.scalar(select(func.count()).select_from(Voto).where(*filtros))
+            with medir_consulta("votos_total"):
+                total = sessao.scalar(select(func.count()).select_from(Voto).where(*filtros))
         else:
             comparacoes = _comparacoes_com_o_partido(sessao, id, tema=tema)
             ids_filtrados = [
