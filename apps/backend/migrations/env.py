@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 def run_migrations_offline() -> None:
     """Gera o SQL sem conectar ao banco (alembic upgrade --sql)."""
     context.configure(
-        url=config_do_app().database_url,
+        url=config_do_app().url_do_banco(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -42,7 +42,7 @@ def run_migrations_online() -> None:
     if conexao_dos_testes is not None:
         _rodar(conexao_dos_testes)
         return
-    url = config_do_app().database_url
+    url = config_do_app().url_do_banco()
     with create_engine(url, poolclass=pool.NullPool).connect() as connection:
         _rodar(connection)
 
