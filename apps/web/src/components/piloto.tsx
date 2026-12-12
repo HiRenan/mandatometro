@@ -49,25 +49,32 @@ import { Reservas } from "./reservas";
  */
 
 const ABERTURA =
-	"Responda 12 perguntas sobre como nasce uma lei antes de ler a trilha. No fim dela, você responde as mesmas perguntas de novo. O site envia só quantas você acertou em cada vez: sem nome, sem e-mail e sem conta.";
+	"O que você já sabe sobre como nasce uma lei? Responda a 12 perguntas antes de ler a trilha. Depois dos seis artigos, responda às mesmas perguntas no quiz final. Só então você vê as respostas certas, as explicações e as fontes oficiais.";
 
 const NOTAS = [
-	"Nesta etapa, a resposta certa não aparece: ela fica para o quiz final, no fim da trilha.",
-	"O piloto é para quem tem 18 anos ou mais. Quem tem menos pode ler a trilha e fazer o quiz final, que não envia nada.",
-	"Num computador usado por mais gente, abra uma janela anônima antes de começar e deixe ela aberta até o quiz final.",
+	"A participação é opcional e só para quem tem 18 anos ou mais. Qualquer pessoa pode ler a trilha e fazer o quiz final sem enviar resultados.",
+	"Ao fim de cada etapa, o site envia o total de acertos, a etapa, a versão do quiz e um código aleatório. O mesmo código permite comparar os dois resultados. As opções que você marcou ficam neste navegador.",
+	"Use o mesmo navegador nas duas etapas. Se outras pessoas usam este aparelho, abra uma janela anônima e feche-a só depois do quiz final.",
 ] as const;
 
-const CONCLUIDO = "Este navegador já participou do piloto. Obrigado!";
-const ENCERRADO =
-	"O piloto não está recebendo respostas agora. As perguntas continuam no quiz final, no fim da trilha.";
-const SEM_API = "O piloto ainda não funciona neste endereço do site.";
+const CONCLUIDO =
+	"Você já concluiu as duas etapas neste navegador. Obrigado por participar!";
+const FALHA_NA_CONSULTA =
+	"Não foi possível verificar se o site pode receber seu resultado.";
+const SEM_ENVIO = {
+	fechado:
+		"Acompanhe como uma ideia vira lei em seis artigos curtos. No quiz final, responda a 12 perguntas e confira as explicações e as fontes oficiais sem enviar seu resultado.",
+	indisponivel: `${FALHA_NA_CONSULTA} Tente de novo mais tarde ou siga para a trilha e o quiz final.`,
+	"sem-api":
+		"O envio de resultados não está disponível neste endereço. Você pode ler a trilha e fazer o quiz final.",
+};
 const OUTRA_PESSOA =
-	"Outra pessoa usou este navegador? Comece do zero: o site apaga daqui os artigos lidos, as respostas dos quizzes e o piloto.";
-const PRONTO = "Pronto: este navegador começou do zero.";
+	"Outra pessoa usou este navegador? Começar do zero apaga daqui as marcas de leitura, as respostas dos quizzes e os dados da participação. Não dá para desfazer.";
+const PRONTO = "Pronto! Você começou do zero neste navegador.";
 const FIM_DO_ANTES =
-	"Agora leia a trilha: seis artigos curtos. No fim do último, o quiz final traz as mesmas perguntas, com a resposta certa, a explicação e a fonte de cada uma.";
+	"Agora leia os seis artigos da trilha. No fim do último, responda às mesmas perguntas no quiz final e confira a explicação e a fonte oficial de cada resposta.";
 const SEGUNDA_ETAPA =
-	"Piloto, segunda etapa: são as mesmas 12 perguntas do começo. Vale a primeira resposta de cada uma. No fim, o site envia quantas você acertou, sem o seu nome.";
+	"Na segunda etapa, você responde às mesmas 12 perguntas. Vale a primeira resposta de cada uma. Ao terminar, o site tenta enviar o total de acertos, a etapa e a versão do quiz com o mesmo código aleatório.";
 
 /** A linha do envio de cada etapa, com o que a API respondeu. */
 const ENVIANDO = {
@@ -76,12 +83,10 @@ const ENVIANDO = {
 } as const;
 const RECEBIDA = {
 	antes: "Recebemos a primeira etapa.",
-	depois: "Recebemos a segunda etapa. Obrigado por participar do piloto.",
+	depois: "Recebemos a segunda etapa. Obrigado por participar!",
 } as const;
-// O texto da Atena, de 16/11: o 410 vem antes de o piloto ligar e depois de ele
-// acabar, e a frase serve para os dois.
 const ENCERRADO_NO_ENVIO =
-	"O piloto não está recebendo respostas agora, e esta etapa não foi enviada. As perguntas continuam aqui para você aprender.";
+	"Esta etapa não foi enviada. Você pode continuar estudando sem enviar resultados.";
 const FORA_DO_AR =
 	"Não conseguimos enviar agora. O site guarda a etapa neste navegador e tenta de novo daqui a pouco.";
 const SEM_CONEXAO =
@@ -205,17 +210,8 @@ const PASSOS = ["Antes da trilha", "Os seis artigos", "O quiz final"] as const;
 const AGORA = "Você está aqui";
 const FEITO = "Feito";
 
-/**
- * O estado de cada passo, em palavras. Sem a API e com o piloto encerrado, os
- * passos só explicam o piloto, sem estado.
- */
-function estadosDosPassos(
-	piloto: Piloto,
-	comApi: boolean,
-): readonly (string | undefined)[] {
-	if (!comApi || piloto.fase === "encerrado") {
-		return [];
-	}
+/** O estado de cada passo, em palavras. */
+function estadosDosPassos(piloto: Piloto): readonly (string | undefined)[] {
 	if (
 		piloto.fase === "concluido" ||
 		(piloto.fase === "participando" && etapaFeita(piloto.depois))
@@ -238,7 +234,7 @@ function estadosDosPassos(
  */
 function Passos({ estados }: { estados: readonly (string | undefined)[] }) {
 	return (
-		<ol role="list" aria-label="Etapas do piloto" className="piloto-passos">
+		<ol role="list" aria-label="Passos da atividade" className="piloto-passos">
 			{PASSOS.map((nome, indice) => (
 				<li
 					key={nome}
@@ -267,6 +263,30 @@ function Passos({ estados }: { estados: readonly (string | undefined)[] }) {
 }
 
 /** Os dois caminhos educativos já vêm no HTML, inclusive sem JavaScript. */
+function estudoSemEnvio(trilha: string, situacao: keyof typeof SEM_ENVIO) {
+	const params = { trilha };
+	return (
+		<>
+			<p className="abertura">{SEM_ENVIO[situacao]}</p>
+			<div className="quiz-fim-acoes">
+				<Link to="/trilhas/$trilha" params={params} className={BOTAO_CONTINUAR}>
+					Ir para a trilha{" "}
+					<ArrowRight
+						aria-hidden="true"
+						className={SETA_DO_BOTAO}
+						strokeWidth={2.5}
+					/>
+				</Link>
+				<LinkDeAcao
+					to="/trilhas/$trilha/quiz-final"
+					params={params}
+					texto="Ir para o quiz final"
+				/>
+			</div>
+		</>
+	);
+}
+
 export function PilotoSemColeta({
 	pagina,
 	situacao,
@@ -274,41 +294,13 @@ export function PilotoSemColeta({
 	pagina: QuizNaPagina;
 	situacao: "fechado" | "indisponivel";
 }) {
-	const params = { trilha: pagina.trilha.slug };
 	return (
 		<Quiz
 			{...pagina}
-			titulo="Piloto"
+			titulo="Antes da trilha"
 			quiz={QUIZ_DO_ANTES}
 			soOPalco
-			abertura={() => (
-				<>
-					<p className="abertura">
-						{situacao === "fechado"
-							? "O piloto não está recebendo respostas. Você pode acompanhar como uma ideia vira lei ou ir direto às 12 perguntas do quiz final."
-							: "Não foi possível consultar o piloto agora. Tente de novo mais tarde ou continue pela trilha e pelo quiz final."}
-					</p>
-					<div className="quiz-fim-acoes">
-						<Link
-							to="/trilhas/$trilha"
-							params={params}
-							className={BOTAO_CONTINUAR}
-						>
-							Ir para a trilha{" "}
-							<ArrowRight
-								aria-hidden="true"
-								className={SETA_DO_BOTAO}
-								strokeWidth={2.5}
-							/>
-						</Link>
-						<LinkDeAcao
-							to="/trilhas/$trilha/quiz-final"
-							params={params}
-							texto="Ir para o quiz final"
-						/>
-					</div>
-				</>
-			)}
+			abertura={() => estudoSemEnvio(pagina.trilha.slug, situacao)}
 		/>
 	);
 }
@@ -339,22 +331,14 @@ export function PaginaDoPiloto({
 		? situacaoDoEnvio("antes", piloto, envio)
 		: undefined;
 	// Na abertura, o envio do antes aparece enquanto ele não sai e, nesta visita,
-	// com a resposta da API. O piloto encerrado tem a frase própria.
+	// com a resposta da API.
 	const envioNaAbertura =
 		piloto.fase === "participando" &&
 		(piloto.antes.situacao === "pendente" ||
 			envio.desfechos.antes !== undefined);
 	const respondeOAntes =
-		comApi &&
-		(piloto.fase === "fora" ||
-			(piloto.fase === "participando" && !etapaFeita(piloto.antes)));
-	const estado = !comApi
-		? SEM_API
-		: piloto.fase === "concluido"
-			? CONCLUIDO
-			: encerrado
-				? ENCERRADO
-				: undefined;
+		piloto.fase === "fora" ||
+		(piloto.fase === "participando" && !etapaFeita(piloto.antes));
 
 	// O foco vai para o "Pronto", que toma o lugar do botão que sumiu.
 	useEffect(() => {
@@ -363,22 +347,18 @@ export function PaginaDoPiloto({
 		}
 	}, [zerou]);
 
-	function abertura({ comecar, respondidas, hidratado, avisar }: PartesDoQuiz) {
+	function atividade({
+		comecar,
+		respondidas,
+		hidratado,
+		avisar,
+	}: PartesDoQuiz) {
 		// Fora do piloto, o "Começar" sorteia o código; com o antes começado,
 		// ele só continua.
 		function comecarOAntes() {
 			setZerou(false);
 			comecarPiloto();
 			comecar();
-		}
-
-		// O envio desta visita é da pessoa anterior: um pedido dela que ainda
-		// espera a API não segura o da próxima.
-		function zerar() {
-			comecarComoOutraPessoa();
-			esquecerEnvio();
-			setZerou(true);
-			avisar(PRONTO);
 		}
 
 		return (
@@ -389,16 +369,16 @@ export function PaginaDoPiloto({
 					<span>Duas etapas</span>
 					<span>Sem nome e sem e-mail</span>
 				</FaixaDeInformacoes>
-				<Passos estados={estadosDosPassos(piloto, comApi)} />
-				<div className="piloto-notas">
-					{NOTAS.map((nota) => (
-						<p key={nota}>{nota}</p>
-					))}
-				</div>
-				{estado ? (
-					<p className={estado === CONCLUIDO ? "piloto-situacao" : "ainda-nao"}>
-						{estado}
-					</p>
+				<Passos estados={estadosDosPassos(piloto)} />
+				{respondeOAntes && (
+					<div className="piloto-notas">
+						{NOTAS.map((nota) => (
+							<p key={nota}>{nota}</p>
+						))}
+					</div>
+				)}
+				{piloto.fase === "concluido" ? (
+					<p className="piloto-situacao">{CONCLUIDO}</p>
 				) : (
 					envioNaAbertura &&
 					envioDoAntes && (
@@ -444,12 +424,37 @@ export function PaginaDoPiloto({
 							</Link>
 						))}
 				</LugarDoBotao>
+				{respondeOAntes && (
+					<LinkDeAcao
+						to="/trilhas/$trilha"
+						params={{ trilha: trilha.slug }}
+						texto="Ir para a trilha sem participar"
+					/>
+				)}
 				<noscript>
 					<p className="ainda-nao">
-						O piloto precisa do JavaScript do navegador ligado. Sem ele, nada é
-						enviado.
+						Para participar, ative o JavaScript no navegador. Você pode seguir
+						direto para a trilha sem enviar resultados.
 					</p>
 				</noscript>
+			</>
+		);
+	}
+
+	function abertura(partes: PartesDoQuiz) {
+		// Um pedido da pessoa anterior que ainda espera a API não segura o da próxima.
+		function zerar() {
+			comecarComoOutraPessoa();
+			esquecerEnvio();
+			setZerou(true);
+			partes.avisar(PRONTO);
+		}
+
+		return (
+			<>
+				{comApi && !encerrado
+					? atividade(partes)
+					: estudoSemEnvio(trilha.slug, comApi ? "fechado" : "sem-api")}
 				<p className="piloto-outra-pessoa">{OUTRA_PESSOA}</p>
 				{/* A linha guarda a altura do botão, que só aparece com JavaScript.
 				    Depois do clique, o "Pronto" fica no lugar dele, com o foco. */}
@@ -459,7 +464,7 @@ export function PaginaDoPiloto({
 							{PRONTO}
 						</span>
 					) : (
-						hidratado && (
+						partes.hidratado && (
 							<button
 								type="button"
 								onClick={semCliqueDuplo(zerar)}
@@ -556,22 +561,37 @@ export function QuizFinal({
 }) {
 	const piloto = usePiloto();
 	const doPiloto = comApi && pagina.trilha.slug === TRILHA_DO_PILOTO;
-	// Daqui também sai o antes que ainda não foi enviado, antes do depois.
-	const envio = useEnvioDoPiloto(doPiloto);
 	const participando =
 		doPiloto && piloto.fase === "participando" ? piloto : undefined;
-	// Quem voltou pelo link direto do quiz pode ter saído no meio da rodada.
-	// A consulta não atrasa o quiz e só acontece para quem começou o piloto.
+	// Só quem já participa consulta a situação. O quiz abre na hora e o reenvio
+	// de uma etapa antiga espera a consulta da participação atual.
 	const codigo = participando?.participacao;
+	const [consulta, setConsulta] = useState<{
+		codigo: string;
+		situacao: "aberto" | "indisponivel";
+	}>();
 	useEffect(() => {
-		if (codigo) {
-			void lerSituacaoDoPiloto().then((situacao) => {
-				if (situacao === "fechado") {
-					encerrarParticipacao(codigo);
-				}
-			});
+		if (!codigo) {
+			return;
 		}
+		let atual = true;
+		void lerSituacaoDoPiloto().then((situacao) => {
+			if (!atual) {
+				return;
+			}
+			if (situacao === "fechado") {
+				encerrarParticipacao(codigo);
+			} else {
+				setConsulta({ codigo, situacao });
+			}
+		});
+		return () => {
+			atual = false;
+		};
 	}, [codigo]);
+	const situacao = consulta?.codigo === codigo ? consulta?.situacao : undefined;
+	// Uma falha de conexão preserva os envios e as tentativas automáticas.
+	const envio = useEnvioDoPiloto(situacao !== undefined);
 	const noDepois =
 		participando !== undefined &&
 		etapaFeita(participando.antes) &&
@@ -589,18 +609,28 @@ export function QuizFinal({
 			envio.desfechos.depois !== undefined ||
 			envio.desfechos.antes === "encerrado");
 
-	const linha = noDepois ? (
-		<p className="piloto-linha">{SEGUNDA_ETAPA}</p>
-	) : antesPelaMetade ? (
-		<p className="piloto-linha">
-			Piloto: termine primeiro a primeira etapa,{" "}
-			<Link to="/piloto">na página do piloto</Link>.
-		</p>
-	) : comEnvio ? (
-		({ avisar }: PartesDoQuiz) => (
-			<LinhaDoEnvio etapa="depois" situacao={envioDoDepois} avisar={avisar} />
-		)
-	) : undefined;
+	const aviso = situacao === "indisponivel" ? `${FALHA_NA_CONSULTA} ` : "";
+	const linha =
+		codigo && !situacao ? (
+			<p className="piloto-linha">
+				Verificando se o site pode receber seu resultado…
+			</p>
+		) : noDepois ? (
+			<p className="piloto-linha">
+				{aviso}
+				{SEGUNDA_ETAPA}
+			</p>
+		) : antesPelaMetade ? (
+			<p className="piloto-linha">
+				{aviso}Para participar, termine a primeira etapa em{" "}
+				<Link to="/piloto">Antes da trilha</Link>. Você também pode fazer este
+				quiz sem enviar resultados.
+			</p>
+		) : comEnvio ? (
+			({ avisar }: PartesDoQuiz) => (
+				<LinhaDoEnvio etapa="depois" situacao={envioDoDepois} avisar={avisar} />
+			)
+		) : undefined;
 
 	// A chave zera o quiz quando a pessoa passa para o de outra trilha.
 	return (
