@@ -743,6 +743,24 @@ describe("a caixa da página", () => {
 		});
 	});
 
+	it("sem JavaScript, o Jogo das Comissões indica onde ler as lições de cada cena", async () => {
+		const { pagina } = await pedir("/jogos/comissoes", { semApi: true });
+		const aviso = pagina.querySelector("main noscript");
+		expect(aviso?.textContent).toContain("O jogo precisa do JavaScript");
+		expect(aviso?.textContent).toContain("lições de cada cena");
+		const link = aviso?.querySelector("a");
+		expect(link?.getAttribute("href")).toBe("/trilhas/processo-legislativo");
+		expect(link?.textContent).toBe("Processo legislativo");
+	});
+
+	it("sem JavaScript, o Jogo da 6x1 explica o requisito sem prometer lições de outra trilha", async () => {
+		const { pagina } = await pedir("/jogos/6x1", { semApi: true });
+		const aviso = pagina.querySelector("main noscript");
+		expect(aviso?.textContent).toContain("O jogo precisa do JavaScript");
+		expect(aviso?.textContent).not.toMatch(/lições|trilha/i);
+		expect(aviso?.querySelector("a")).toBeNull();
+	});
+
 	it.each([
 		["/?utm_source=teste", "/"],
 		["/jogos/comissoes", "/jogos/comissoes"],

@@ -39,6 +39,8 @@ import {
 
 export const Route = createFileRoute("/trilhas/$trilha/")({
 	loader: ({ params }) => buscarTrilha({ data: { trilha: params.trilha } }),
+	// Trocar de trilha pela busca também encerra a chance de desfazer o recomeço.
+	remountDeps: ({ params }) => params.trilha,
 	head: ({ loaderData: trilha, match }) => ({
 		meta: trilha
 			? metaDaPagina({ titulo: trilha.titulo, descricao: trilha.descricao })
