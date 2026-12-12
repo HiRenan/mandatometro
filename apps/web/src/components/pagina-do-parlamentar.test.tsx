@@ -429,6 +429,56 @@ describe("a página do parlamentar", () => {
 		).toBeNull();
 	});
 
+	it("distingue duas decisões sobre a mesma proposta no mesmo dia", async () => {
+		const projeto = votoDoParlamentarDeExemplo(139, {
+			descricao: "Votação do texto principal.",
+			valor: "sim",
+		});
+		const emenda = votoDoParlamentarDeExemplo(138, {
+			descricao: "Votação da emenda que muda a data da semana.",
+			valor: "nao",
+			maioria_do_partido: "nao",
+		});
+		await abrir(detalheDeExemplo(), [projeto, emenda]);
+
+		const votos = screen.getByRole("region", { name: "Votos" });
+		const itens = votos.querySelectorAll<HTMLElement>(".voto-da-pessoa");
+		expect(textos(votos, ".titulo-do-voto")).toEqual([
+			"PL 812/2026",
+			"PL 812/2026",
+		]);
+		expect(textos(votos, ".carimbo-do-voto")).toEqual([
+			"Voto: Sim",
+			"Voto: Não",
+		]);
+		for (const [indice, voto] of [projeto, emenda].entries()) {
+			const item = itens[indice];
+			expect(visto(item)).toContain(voto.descricao);
+			expect(visto(item)).toContain(voto.proposicoes[0].ementa);
+			expect(
+				within(item).getAllByRole("link", { description: voto.descricao }),
+			).toHaveLength(2);
+		}
+	});
+
+	it("usa a ementa quando falta a descrição e não repete textos iguais", async () => {
+		const ementa = "Cria a Semana das Bibliotecas Comunitárias.";
+		await abrir(detalheDeExemplo(), [
+			votoDoParlamentarDeExemplo(139, { descricao: "   " }),
+			votoDoParlamentarDeExemplo(138, { descricao: ` ${ementa} ` }),
+			votoDoParlamentarDeExemplo(137, {
+				descricao: `Aprovado o projeto. ${ementa}`,
+			}),
+		]);
+
+		const votos = screen.getByRole("region", { name: "Votos" });
+		expect(textos(votos, ".texto-do-voto")).toEqual([
+			ementa,
+			ementa,
+			`Aprovado o projeto. ${ementa}`,
+		]);
+	});
+
 	it.each([
 		[1, "Votos mais antigos", "?pagina=2#votos"],
 		[2, "Votos mais novos", "#votos"],
