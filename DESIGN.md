@@ -682,6 +682,11 @@ Tudo é reto: raio zero (`--radius: 0`).
 - A lista dos artigos da trilha, no artigo e na lista das trilhas: em cada linha, entre dois fios, o número pequeno na fita da posição, o título em maiúsculas e o estado ("Lido · 2 min"). A lida leva o visto no número; a aberta leva um fio grosso de tinta do lado e "Você está aqui". A lista tem `role="list"`.
 - **No artigo,** a lista fica numa coluna só. **Na lista das trilhas,** a partir de 1024 px, ela vai em colunas (veja "A trilha na lista das trilhas"). As regras das colunas ficam presas à `.trilha-da-lista`, e dois testes conferem que "Nesta trilha" não as recebe: o `lib/lista-das-trilhas.test.ts`, no CSS, e o `components/folhas-da-trilha.test.tsx`, que mostra a lista do artigo e confere que ela não leva classe além da `folhas-da-trilha` (uma classe do Tailwind, como `lg:grid-flow-col`, traria as colunas).
 
+### O simulador de votação (página inicial)
+
+- O link “Simular votação” leva ao placar antes do caminho da lei. O desenho usa quatro fileiras em semicírculo, com um quadrado cheio para cada sim e um vazado para cada não, em tinta. Os totais e as duas regras aparecem em texto.
+- No celular, a pergunta vem antes do desenho, dos controles e da explicação. A partir de 56rem, o desenho e os controles ficam à direita. A barra e os botões mudam o placar de um em um. O leitor de tela recebe a contagem e o resultado. Sem JavaScript, o exemplo continua visível com a fonte do Senado.
+
 ### O passo a passo (página inicial)
 - **Caráter:** o caminho de um projeto de lei, um passo de cada vez. O conteúdo é o do `infografico.md` da trilha: o texto, os desvios, as fontes e os artigos de cada passo.
 - **A fila:** cinco azulejos grandes, um por passo, com o símbolo dele; cada um é um botão com o número e o nome do passo (no celular, o nome fica só para o leitor de tela). Os passos já andados ficam com a cor, e os da frente, crus. A partir de 768 px, um fio liga os cinco: o de Papel 3 é o caminho inteiro, e o de tinta avança até o passo da vez. Com o nome à vista, as cinco abas dividem a largura em partes iguais (`minmax(0, 1fr)`), como o fio pede. O nome de um passo não se parte: ele fica do tamanho da palavra mais comprida e, se ela passar da coluna, entra no vão até a aba seguinte. No Edge, "APRESENTAÇÃO" passa 1,14 px da coluna a 768 px, com a letra a 100%, e sobram pelo menos 11 px do vão.

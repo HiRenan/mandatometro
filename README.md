@@ -14,7 +14,7 @@ O Mandatômetro ensina como funciona a política brasileira a partir do que o Co
 
 ## Roteiro da demonstração
 
-1. Na [página inicial](https://mandatometro.com.br/), avance pelos cinco passos de um projeto de lei e abra a fonte oficial de um deles.
+1. No [simulador do Senado](https://mandatometro.com.br/#simulador), mude de 48 para 49 votos a favor. Veja por que muda o resultado da PEC e confira a [explicação do Senado](https://www12.senado.leg.br/jovemsenador/home/paginas/como-sao-feitas-as-leis). Abaixo, avance pelos cinco passos de um projeto de lei.
 2. Na [trilha do processo legislativo](https://mandatometro.com.br/trilhas/processo-legislativo), leia [O projeto passa pelas comissões](https://mandatometro.com.br/trilhas/processo-legislativo/o-projeto-passa-pelas-comissoes) e responda ao [quiz](https://mandatometro.com.br/trilhas/processo-legislativo/quiz) para conferir a explicação de cada resposta.
 3. No [Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes), decida o próximo passo do projeto sobre celulares nas escolas e compare sua escolha com o que aconteceu no Congresso.
 4. Na [ficha de Ana Paula Lima](https://mandatometro.com.br/parlamentares/362-ana-paula-lima), confira os votos, veja em **Com o partido** quantas vezes ela acompanhou a maioria da bancada e compare o patrimônio declarado ao TSE entre eleições.
@@ -112,6 +112,7 @@ As rotas ficam em [`apps/web/src/routes/`](apps/web/src/routes/), o conteúdo em
 | Página no ar | Rota do site | De onde vêm os dados |
 | --- | --- | --- |
 | [Inicial](https://mandatometro.com.br/) | [`index.tsx`](apps/web/src/routes/index.tsx) | O passo a passo vem de [`conteudo/trilhas/processo-legislativo/infografico.md`](apps/web/conteudo/trilhas/processo-legislativo/infografico.md). |
+| [Simulador de votação](https://mandatometro.com.br/#simulador) | [`simulador-de-votacao.tsx`](apps/web/src/components/simulador-de-votacao.tsx) | A votação é fictícia. As regras e o placar inicial vêm no HTML. O navegador calcula cada mudança sem guardar nem enviar a escolha. |
 | [Trilhas](https://mandatometro.com.br/trilhas), [trilha](https://mandatometro.com.br/trilhas/processo-legislativo) e [artigo](https://mandatometro.com.br/trilhas/processo-legislativo/o-projeto-passa-pelas-comissoes) | [`trilhas/index.tsx`](apps/web/src/routes/trilhas/index.tsx), [`trilhas/$trilha/index.tsx`](apps/web/src/routes/trilhas/$trilha/index.tsx) e [`trilhas/$trilha/$artigo.tsx`](apps/web/src/routes/trilhas/$trilha/$artigo.tsx) | [`conteudo/trilhas/`](apps/web/conteudo/trilhas/) reúne o `trilha.md` e os artigos de cada trilha. |
 | [Quiz](https://mandatometro.com.br/trilhas/processo-legislativo/quiz) e [quiz final](https://mandatometro.com.br/trilhas/processo-legislativo/quiz-final) | [`trilhas/$trilha/quiz.tsx`](apps/web/src/routes/trilhas/$trilha/quiz.tsx) e [`trilhas/$trilha/quiz-final.tsx`](apps/web/src/routes/trilhas/$trilha/quiz-final.tsx) | [`conteudo/trilhas/processo-legislativo/`](apps/web/conteudo/trilhas/processo-legislativo/) contém `quiz.md` e `quiz-final.md`. |
 | [Jogos](https://mandatometro.com.br/jogos) e [Jogo da 6x1](https://mandatometro.com.br/jogos/6x1) | [`jogos/index.tsx`](apps/web/src/routes/jogos/index.tsx) e [`jogos/$jogo.tsx`](apps/web/src/routes/jogos/$jogo.tsx) | [`conteudo/jogo/`](apps/web/conteudo/jogo/) reúne os roteiros e as fontes de cada cena. |

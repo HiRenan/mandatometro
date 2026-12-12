@@ -708,6 +708,20 @@ describe("a caixa da página", () => {
 		}
 	});
 
+	it("o simulador já ensina a regra e traz a fonte no HTML, mesmo sem API", async () => {
+		const { pagina } = await pedir("/", { semApi: true });
+		const alvo = pagina.getElementById("simulador");
+		expect(pagina.querySelector('main a[href="#simulador"]')?.textContent).toBe(
+			"Simular votação",
+		);
+		expect(alvo?.textContent).toContain("Quantos votos bastam?");
+		expect(alvo?.textContent).toContain("31 votos");
+		expect(alvo?.textContent).toContain("49 votos");
+		expect(alvo?.textContent).toContain("Falta 1 voto");
+		expect(alvo?.querySelector("a")?.hostname).toBe("www12.senado.leg.br");
+		expect(alvo?.querySelector("form")).toBeNull();
+	});
+
 	it("a inicial já traz os jogos e identifica o site no HTML sem JavaScript", async () => {
 		const { pagina } = await pedir("/");
 		expect(pagina.querySelector('main a[href="/jogos"]')?.textContent).toBe(
