@@ -1,5 +1,5 @@
 # Ambiente completo: banco, API e site. Suba com `docker compose up --build`.
-# Os valores padrão batem com o .env.example; o .env, se existir, tem prioridade.
+# Defina POSTGRES_PASSWORD no .env antes de subir o banco.
 name: mandatometro
 
 services:
@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mandatometro}
       POSTGRES_USER: ${POSTGRES_USER:-mandatometro}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-esta-senha}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
     ports:
       # 5433 no computador, para não brigar com um PostgreSQL instalado nele na 5432.
       - "127.0.0.1:5433:5432"
@@ -27,7 +27,9 @@ services:
         required: false
     environment:
       # Dentro do Compose, o banco atende pelo nome do serviço, não por localhost.
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mandatometro}:${POSTGRES_PASSWORD:-troque-esta-senha}@db:5432/${POSTGRES_DB:-mandatometro}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mandatometro}@db:5432/${POSTGRES_DB:-mandatometro}
+      # O driver lê a senha separadamente para preservar caracteres reservados da URL.
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3001}
     ports:
       - "8000:8000"

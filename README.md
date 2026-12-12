@@ -427,6 +427,10 @@ Na raiz do repositório, copie o arquivo de exemplo para configurar o ambiente l
 cp .env.example .env
 ```
 
+No `.env`, defina `POSTGRES_PASSWORD` com uma senha exclusiva gerada pelo seu gerenciador de senhas. Para o banco local, deixe `DATABASE_URL` vazia. O Compose exige a senha e publica o PostgreSQL apenas em `127.0.0.1:5433`. A API e o Alembic no computador usam a mesma senha. Se você definir `DATABASE_URL` fora do Compose, esse endereço terá prioridade.
+
+**Já usava um volume local?** Alterar o `.env` não troca a senha gravada no PostgreSQL. Com a configuração anterior e o banco em execução, rode `docker compose exec db psql -U mandatometro -d mandatometro` (ajuste usuário e banco se necessário). No psql, digite `\password`, informe a nova senha duas vezes e saia com `\q`. Atualize `POSTGRES_PASSWORD`, remova a URL local antiga de `DATABASE_URL` e recrie os contêineres com `docker compose up -d db` ou `docker compose up -d --build` para o ambiente completo. Preserve o volume.
+
 ### Tudo no Docker
 
 Para consultar edições, parlamentares e votações localmente, recomendamos o modo [Desenvolvimento](#desenvolvimento). Com apenas o banco no Docker, o site e o navegador alcançam a API em `http://localhost:8000`. Para ver os dados da demonstração sem fazer as coletas, siga o [roteiro da demonstração](#roteiro-da-demonstração).
@@ -457,7 +461,7 @@ Com o banco vazio, as trilhas e os dois jogos já abrem.
 
 ### Consultar dados reais das duas Casas localmente
 
-Depois das migrations, confirme que `DATABASE_URL` aponta para o banco local. Em outro terminal, na raiz, escolha um dos comandos abaixo. A carga precisa de internet e grava os dados das APIs oficiais no banco configurado.
+Depois das migrations, confira se está usando o banco local. Em outro terminal, na raiz, escolha um dos comandos abaixo. A carga precisa de internet e grava os dados das APIs oficiais no banco configurado.
 
 ```bash
 # Desenvolvimento, com apenas o banco no Docker
@@ -505,11 +509,11 @@ Em `apps/backend`, rode `uv run pytest tests/test_diagrama.py` para comparar o d
 
 Para rodar os testes online, execute `uv run pytest -m online` em `apps/backend`. A suíte padrão e o CI executam apenas os testes offline.
 
-**Testes de banco.** Crie um banco de teste uma vez, com o banco do Docker no ar, e passe o endereço no `TEST_DATABASE_URL`:
+**Testes de banco.** Com o banco do Docker no ar, crie um banco de teste uma vez. No exemplo abaixo, substitua `SENHA_CODIFICADA` pela senha local com os caracteres reservados codificados para URL. Passe `TEST_DATABASE_URL` apenas ao comando de teste.
 
 ```bash
 docker compose exec db createdb -U mandatometro mandatometro_teste
-TEST_DATABASE_URL=postgresql+psycopg://mandatometro:troque-esta-senha@localhost:5433/mandatometro_teste pnpm test
+TEST_DATABASE_URL=postgresql+psycopg://mandatometro:SENHA_CODIFICADA@127.0.0.1:5433/mandatometro_teste pnpm test
 ```
 
 Veja as [regras para os testes de banco](AGENTS.md#tests).
