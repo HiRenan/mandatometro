@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { AcaoDeTexto } from "./acao-de-texto";
 import { Aviso, useAviso } from "./aviso";
@@ -40,6 +41,7 @@ function resumo(sim: number) {
 
 /** O exemplo completo vem no HTML. Mudar um voto só muda o desenho e o texto. */
 export function SimuladorDeVotacao() {
+	const hidratado = useHydrated();
 	const [sim, definirSim] = useState(48);
 	const { aviso, avisar } = useAviso();
 
@@ -90,7 +92,8 @@ export function SimuladorDeVotacao() {
 						</span>
 					</span>
 				</p>
-				<div className="ajuste-do-placar">
+				{/* Antes de hidratar, a barra nativa mudaria sem atualizar o placar. */}
+				<div className="ajuste-do-placar" inert={!hidratado}>
 					<button
 						type="button"
 						aria-label="Diminuir votos a favor"
