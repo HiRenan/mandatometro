@@ -39,6 +39,7 @@ TABELAS_DO_MVP = {
     "limite_piloto",
     "visita",
     "limite_visita",
+    "limite_visita_pagina",
     "opiniao",
     "limite_opiniao",
 }

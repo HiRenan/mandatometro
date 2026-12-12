@@ -58,7 +58,7 @@ A tela `/painel` guarda o rascunho só na memória da página, e nada dele vai p
 
 `GET /painel/numeros` dá à administradora contagens e médias agregadas, datas dos períodos e das publicações e coletas, e endereços ou slugs de páginas públicas. As contas e as inscrições da newsletter são contadas separadamente, sem cruzar e-mails. Nome, e-mail, identificadores de contas, marcas individuais de leitura, dados opcionais e texto livre ficam fora da resposta. A medição do piloto aplica a mesma supressão do relatório agregado.
 
-`POST /visitas` guarda só o dia de Brasília, o caminho da página pública e a contagem. O contador não usa cookie nem guarda IP, agente de usuário ou identificação de quem visitou. Endereços de parlamentares entram só pelo id público, sem o nome no sufixo. Pedidos com query no caminho, telas da conta e do painel e robôs conhecidos ficam fora da contagem. A cota guarda apenas o minuto e a quantidade global. Os registros de acesso da hospedagem seguem as regras da seção de inscrição e conta. [Contador e agregados no dicionário](dicionario-de-dados.md#contador-de-visitas-e-números-do-painel)
+`POST /visitas` guarda só o dia de Brasília, o caminho da página pública e a contagem. O contador não usa cookie nem guarda IP, agente de usuário ou identificação de quem visitou. Endereços de parlamentares entram só pelo id público, sem o nome no sufixo. Pedidos com query no caminho, telas da conta e do painel e robôs conhecidos ficam fora da contagem. As cotas guardam o minuto e a quantidade global ou por caminho público normalizado. Os registros de acesso da hospedagem seguem as regras da seção de inscrição e conta. [Contador e agregados no dicionário](dicionario-de-dados.md#contador-de-visitas-e-números-do-painel)
 
 ## Opiniões sobre o site
 

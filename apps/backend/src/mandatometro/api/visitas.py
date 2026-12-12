@@ -1,4 +1,4 @@
-"""Contador público de páginas vistas, com cota global e sem credenciais."""
+"""Contador público de páginas vistas, com cotas por página e global, sem credenciais."""
 
 import logging
 from datetime import UTC
@@ -17,6 +17,7 @@ from mandatometro.db.modelos import (
     TAMANHO_CAMINHO_VISITA,
     Edicao,
     LimiteVisita,
+    LimiteVisitaPagina,
     Parlamentar,
     Visita,
     Votacao,
@@ -25,7 +26,8 @@ from mandatometro.paginas_publicas import CAMINHOS_PUBLICOS, normalizar_caminho
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["visitas"])
-LIMITE_POR_MINUTO = 600
+LIMITE_POR_PAGINA = 600
+LIMITE_GLOBAL_POR_MINUTO = 3000
 LIMITE_DO_CORPO = 2048
 _FUSO = ZoneInfo("America/Sao_Paulo")
 _ITENS = {"edicoes": Edicao, "parlamentares": Parlamentar, "votacoes": Votacao}
@@ -55,8 +57,17 @@ def _contar(caminho: str) -> int | None:
             return None
 
         instante = conexao.execute(select(func.clock_timestamp())).scalar_one().astimezone(UTC)
-        tentar_em = consumir_cota(conexao, LimiteVisita.__table__, instante, LIMITE_POR_MINUTO)
+        tentar_em = consumir_cota(
+            conexao, LimiteVisitaPagina.__table__, instante, LIMITE_POR_PAGINA, caminho=caminho
+        )
         if tentar_em is not None:
+            return tentar_em
+        tentar_em = consumir_cota(
+            conexao, LimiteVisita.__table__, instante, LIMITE_GLOBAL_POR_MINUTO
+        )
+        if tentar_em is not None:
+            # Uma visita recusada pelo teto global não consome a cota da página.
+            conexao.rollback()
             return tentar_em
         visita = insert(Visita).values(dia=instante.astimezone(_FUSO).date(), caminho=caminho)
         conexao.execute(
@@ -93,7 +104,7 @@ def _resposta(codigo: int, *, tentar_em: int | None = None) -> Response:
     },
     responses={
         429: {
-            "description": "Cota global por minuto atingida.",
+            "description": "Cota por página ou cota global por minuto atingida.",
             "headers": {
                 "Retry-After": {
                     "schema": {"type": "integer"},
