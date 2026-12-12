@@ -15,6 +15,10 @@ O projeto do site na Vercel monta `apps/web` com o `apps/web/vercel.json` a cada
 
 Copie as URLs do banco e as chaves somente entre os campos de segredo dos painéis. Elas não vão para o projeto do site, conversas, issues ou PRs.
 
+**Configuração do backend.** A API na Vercel e as tarefas no GitHub Actions ignoram o arquivo `.env`. Se faltar uma variável, corrija o ambiente do serviço que a usa. A API exige `DATABASE_URL` na Vercel, inclusive em Preview. Confira os nomes e o escopo das variáveis sem imprimir os valores. O arquivo `.env` da raiz continua disponível no desenvolvimento local.
+
+O CI recusa arquivos `.env` e `.env.*` no Git, com exceção do modelo da raiz e do esquema público do site. Essa verificação não inspeciona o histórico. Se uma credencial for exposta, revogue-a no provedor, atualize os ambientes afetados e publique novamente.
+
 ## 1. Desenvolvimento — 10 passos, cerca de 30–45 minutos
 
 O tempo é uma estimativa; confirmação de conta, DNS e filas de publicação podem levar mais.

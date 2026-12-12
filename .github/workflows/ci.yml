@@ -74,6 +74,14 @@ jobs:
           enable-cache: true
           cache-dependency-glob: apps/backend/uv.lock
       - run: uv sync --locked
+      - name: Conferir arquivos de ambiente versionados
+        working-directory: .
+        run: |
+          arquivos=$(git ls-files -- '.env' '.env.*' '**/.env' '**/.env.*' ':!.env.example' ':!apps/web/.env.schema')
+          if [ -n "$arquivos" ]; then
+            echo "::error::Arquivo de ambiente indevido no Git. Remova-o e troque os segredos expostos."
+            exit 1
+          fi
       - name: Ruff
         run: |
           uv run ruff check
