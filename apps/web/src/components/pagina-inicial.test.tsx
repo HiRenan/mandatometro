@@ -186,14 +186,34 @@ describe("página inicial", () => {
 		expect(titulos.map((h1) => h1.textContent)).toEqual([
 			"Entenda a política brasileira, um passo de cada vez.",
 		]);
-		// As palavras tombam no lugar uma a uma, cada uma na sua caixa: o leitor de
-		// tela lê o título corrido, e as caixas ficam fora dele.
-		expect(titulos[0].getAttribute("aria-label")).toBe(
-			"Entenda a política brasileira, um passo de cada vez.",
+		// Quem lê o HTML sem CSS ou ARIA também precisa dos espaços entre palavras.
+		const titulo = titulos[0];
+		expect(titulo.hasAttribute("aria-label")).toBe(false);
+		expect(titulo.querySelector("[aria-hidden]")).toBeNull();
+		expect(titulo.firstChild?.textContent).toBe(
+			"Entenda a política brasileira, ",
 		);
-		for (const linha of titulos[0].children) {
-			expect(linha.getAttribute("aria-hidden")).toBe("true");
-		}
+		expect(titulo.querySelector("em")?.textContent).toBe(
+			"um passo de cada vez.",
+		);
+	});
+
+	it("identifica a equipe e a revisão do jornal logo na abertura", async () => {
+		const tela = await mostrar(pagina, {
+			newsletter: true,
+			parlamentares: true,
+		});
+		const cartaz = tela.querySelector(".cartaz");
+		expect(cartaz?.textContent).toContain("revisão humana");
+		expect(cartaz?.textContent).toContain("Hack Brasil 2026");
+		const equipe = screen.getByRole("link", { name: "Equipe e código aberto" });
+		expect(cartaz?.contains(equipe)).toBe(true);
+		expect(
+			vemDepois(screen.getByText(/fontes oficiais, sem criar conta/), equipe),
+		).toBe(true);
+		expect(equipe.getAttribute("href")).toBe(
+			"https://github.com/HiRenan/mandatometro#time",
+		);
 	});
 
 	it("diz o que é, para quem é e como praticar sem uma conta", async () => {
@@ -508,6 +528,7 @@ describe("página inicial", () => {
 			tela.querySelector("form, input:not([type=range]), select, textarea"),
 		).toBeNull();
 		expect(tela.querySelector('a[href^="/edicoes"]')).toBeNull();
+		expect(tela.textContent).not.toContain("revisão humana");
 		expect(tela.querySelector('a[href^="/parlamentares"]')).toBeNull();
 		expect(tela.textContent).not.toMatch(
 			/status da api|newsletter|inscri|edições|quiz|em breve|em construção/i,
