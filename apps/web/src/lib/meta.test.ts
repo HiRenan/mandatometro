@@ -8,6 +8,17 @@ import {
 } from "./meta";
 
 describe("metaDaInicial", () => {
+	it("associa as grafias da marca ao mesmo endereço da página inicial", () => {
+		expect(metaDaInicial("https://mandatometro.com.br", true)).toContainEqual({
+			"script:ld+json": expect.objectContaining({
+				"@type": "WebSite",
+				name: "Mandatômetro",
+				alternateName: "Mandatometro",
+				url: "https://mandatometro.com.br/",
+			}),
+		});
+	});
+
 	it("explica a oferta na aba, na busca e na prévia", () => {
 		const titulo = "Mandatômetro · Educação política com trilhas e jogos";
 		const descricao =

@@ -508,9 +508,28 @@ describe("página inicial", () => {
 			tela.querySelector("form, input:not([type=range]), select, textarea"),
 		).toBeNull();
 		expect(tela.querySelector('a[href^="/edicoes"]')).toBeNull();
+		expect(tela.querySelector('a[href^="/parlamentares"]')).toBeNull();
 		expect(tela.textContent).not.toMatch(
 			/status da api|newsletter|inscri|edições|quiz|em breve|em construção/i,
 		);
+	});
+
+	it("com a API, separa os votos reais da fonte das regras do simulador", async () => {
+		await mostrar(pagina, { parlamentares: true });
+		const simulador = within(
+			screen.getByRole("region", { name: "Quantos votos bastam?" }),
+		);
+		const fonte = simulador.getByRole("link", {
+			name: "Senado Federal · Como são feitas as leis",
+		});
+		const votos = simulador.getByRole("link", {
+			name: "Ver os votos reais dos parlamentares",
+		});
+
+		expect(fonte.getAttribute("href")).toContain("www12.senado.leg.br");
+		expect(votos.getAttribute("href")).toBe("/parlamentares");
+		expect(votos.classList.contains("acao-de-texto")).toBe(true);
+		expect(vemDepois(fonte, votos)).toBe(true);
 	});
 
 	it("com a API, pede só o e-mail, na folha da newsletter depois do caminho", async () => {

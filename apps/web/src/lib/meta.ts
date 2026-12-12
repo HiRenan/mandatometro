@@ -37,6 +37,7 @@ export function metaDaInicial(enderecoDoSite: string, comApi: boolean) {
 				"@context": "https://schema.org",
 				"@type": "WebSite",
 				name: "Mandatômetro",
+				alternateName: "Mandatometro",
 				url: new URL("/", enderecoDoSite).href,
 				inLanguage: "pt-BR",
 				description: descricao,
