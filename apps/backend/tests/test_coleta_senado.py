@@ -51,7 +51,8 @@ def executar(sessao, respostas):
             if req.url.path == "/robots.txt":
                 return httpx2.Response(403)
             caminho = req.url.path.removeprefix("/dadosabertos")
-            assert caminho in respostas, f"Consulta inesperada: {caminho}"
+            if caminho not in respostas:
+                pytest.fail("Consulta inesperada ao Senado.", pytrace=False)
             dado = respostas[caminho]
             if isinstance(dado, int):
                 return httpx2.Response(dado)
@@ -150,8 +151,23 @@ def test_repetir_preserva_ids_fontes_e_corrige_remove_votos(sessao, executar, re
     executar()
     ids = set(sessao.execute(select(Votacao.id, Votacao.id_externo)))
     fontes_antes = fontes_por_id(sessao)
-    votos = respostas["/votacao"][0]["votos"]
-    removido = votos.pop()["codigoParlamentar"]
+    votacao = respostas["/votacao"][0]
+    votacao_id = sessao.scalars(
+        select(Votacao.id).where(
+            Votacao.casa == "senado", Votacao.id_externo == str(votacao["codigoSessaoVotacao"])
+        )
+    ).one()
+    votantes = select(Voto.parlamentar_id).where(Voto.votacao_id == votacao_id)
+
+    def id_do_votante(codigo):
+        consulta = votantes.join(Parlamentar).where(
+            Parlamentar.casa == "senado", Parlamentar.id_externo == codigo
+        )
+        return sessao.scalars(consulta).one()
+
+    votos = votacao["votos"]
+    removido_id = id_do_votante(votos.pop()["codigoParlamentar"])
+    corrigido_id = id_do_votante(votos[0]["codigoParlamentar"])
     votos[0]["siglaVotoParlamentar"] = "Abstenção"
     resumo, _ = executar()
     assert resumo.completa
@@ -169,10 +185,12 @@ def test_repetir_preserva_ids_fontes_e_corrige_remove_votos(sessao, executar, re
     assert not fontes_divergentes
     quantidade_novas = len(fontes_depois.keys() - fontes_antes.keys())
     assert quantidade_novas == 10
-    v = sessao.scalars(select(Votacao).where(Votacao.id_externo == "7109")).one()
-    por_id = {voto.parlamentar.id_externo: voto.valor for voto in v.votos}
-    assert removido not in por_id
-    assert por_id[votos[0]["codigoParlamentar"]] == "abstencao"
+    removido = sessao.scalar(votantes.where(Voto.parlamentar_id == removido_id))
+    abstencao = sessao.scalar(
+        votantes.where(Voto.parlamentar_id == corrigido_id, Voto.valor == "abstencao")
+    )
+    assert removido is None
+    assert abstencao == corrigido_id
 
 
 def lista(respostas):
