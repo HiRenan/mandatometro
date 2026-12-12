@@ -118,6 +118,12 @@
 		color: var(--tinta-suave);
 	}
 
+	/* O placar fica no lugar enquanto os controles e a dica aguardam o JavaScript. */
+	.ajuste-do-placar[inert],
+	.ajuste-do-placar[inert] ~ .dica-do-placar {
+		visibility: hidden;
+	}
+
 	.regras-do-placar > div {
 		padding-block: 1rem;
 		border-block-start: 1px solid;
