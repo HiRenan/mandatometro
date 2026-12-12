@@ -4,6 +4,7 @@ import type { PedidoTentativaPiloto } from "@/client";
 import {
 	enviarEtapa,
 	esperaDoReenvio,
+	lerSituacaoDoPiloto,
 	type ResultadoDoEnvio,
 } from "./envio-do-piloto";
 
@@ -41,6 +42,26 @@ function json(status: number, corpo: unknown, cabecalhos = {}) {
 		headers: { "Content-Type": "application/json", ...cabecalhos },
 	});
 }
+
+describe("a consulta antes de participar", () => {
+	it.each([true, false])("lê a situação pública, aberto=%s", async (aberto) => {
+		const { pedidos } = api(() => json(200, { aberto }));
+		expect(await lerSituacaoDoPiloto()).toBe(aberto ? "aberto" : "fechado");
+		expect(pedidos).toHaveLength(1);
+		expect(pedidos[0].method).toBe("GET");
+		expect(pedidos[0].url).toBe("https://api.exemplo.test/piloto/situacao");
+		expect(pedidos[0].body).toBeNull();
+	});
+
+	it("distingue uma falha da coleta fechada", async () => {
+		api(() => json(503, { aberto: false }));
+		expect(await lerSituacaoDoPiloto()).toBe("indisponivel");
+		api(() => json(200, { aberto: "false" }));
+		expect(await lerSituacaoDoPiloto()).toBe("indisponivel");
+		api(() => Promise.reject(new TypeError("Failed to fetch")));
+		expect(await lerSituacaoDoPiloto()).toBe("indisponivel");
+	});
+});
 
 describe("o envio de uma etapa do piloto", () => {
 	it("manda os quatro campos só no corpo de um POST, com o código fora do endereço", async () => {

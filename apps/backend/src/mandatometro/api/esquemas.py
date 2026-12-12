@@ -408,6 +408,10 @@ class ResultadoPublicacao(BaseModel):
     edicao_id: int
 
 
+class SituacaoPiloto(BaseModel):
+    aberto: bool
+
+
 class PedidoTentativaPiloto(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

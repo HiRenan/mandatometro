@@ -26,6 +26,10 @@ import { Route } from "@/routes/trilhas/$trilha/quiz-final";
 
 // A rota lê do ENV, do varlock, se o site tem a API, e o ENV só existe no site.
 vi.mock("@/env", () => ({ ENV: { API_URL: "https://api.exemplo.test" } }));
+vi.mock("@/lib/envio-do-piloto", async (original) => ({
+	...(await original<typeof import("@/lib/envio-do-piloto")>()),
+	lerSituacaoDoPiloto: async () => "aberto",
+}));
 
 const RESPOSTAS = "mandatometro:respostas-do-quiz";
 const TRILHA = "processo-legislativo";

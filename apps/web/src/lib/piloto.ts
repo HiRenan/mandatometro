@@ -224,6 +224,14 @@ export function comecarPiloto(): void {
 	});
 }
 
+/** Uma consulta atrasada não pode encerrar a participação de outra pessoa. */
+export function encerrarParticipacao(codigo: string): void {
+	const piloto = lerPiloto();
+	if (piloto.fase === "participando" && piloto.participacao === codigo) {
+		gravar({ fase: "encerrado" });
+	}
+}
+
 /** Se a etapa já foi concluída, mandada ou não. */
 export function etapaFeita(etapa: Etapa): boolean {
 	return etapa.situacao !== "respondendo";

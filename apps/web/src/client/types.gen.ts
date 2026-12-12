@@ -1390,6 +1390,16 @@ export type SistemaPainel = {
 };
 
 /**
+ * SituacaoPiloto
+ */
+export type SituacaoPiloto = {
+    /**
+     * Aberto
+     */
+    aberto: boolean;
+};
+
+/**
  * TemaId
  */
 export type TemaId = 'saude' | 'educacao' | 'economia' | 'trabalho' | 'previdencia_assistencia' | 'direitos_cidadania' | 'seguranca_defesa' | 'justica' | 'meio_ambiente' | 'agropecuaria' | 'infraestrutura' | 'cidades_moradia' | 'ciencia_tecnologia' | 'cultura_esporte' | 'politica_governo' | 'orcamento_publico' | 'relacoes_internacionais' | 'homenagens';
@@ -2896,6 +2906,22 @@ export type ListarVotosParlamentarResponses = {
 };
 
 export type ListarVotosParlamentarResponse = ListarVotosParlamentarResponses[keyof ListarVotosParlamentarResponses];
+
+export type ConsultarSituacaoPilotoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/piloto/situacao';
+};
+
+export type ConsultarSituacaoPilotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: SituacaoPiloto;
+};
+
+export type ConsultarSituacaoPilotoResponse = ConsultarSituacaoPilotoResponses[keyof ConsultarSituacaoPilotoResponses];
 
 export type RegistrarTentativaPilotoData = {
     body: PedidoTentativaPiloto;

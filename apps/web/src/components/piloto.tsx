@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "@/lib/classes";
 import { semCliqueDuplo } from "@/lib/clique";
 import type { QuizNaPagina } from "@/lib/conteudo";
+import { lerSituacaoDoPiloto } from "@/lib/envio-do-piloto";
 import { classeDaFita } from "@/lib/formatar";
 import { JOGO_DAS_COMISSOES } from "@/lib/jogo/comissoes";
 import { TRILHA_DO_JOGO } from "@/lib/jogo/trilha";
@@ -12,6 +13,7 @@ import {
 	comecarComoOutraPessoa,
 	comecarPiloto,
 	concluirEtapa,
+	encerrarParticipacao,
 	etapaFeita,
 	type NomeDaEtapa,
 	type Piloto,
@@ -27,6 +29,7 @@ import {
 	useEnvioDoPiloto,
 } from "@/lib/reenvio-do-piloto";
 import { idDoQuizFinal } from "@/lib/respostas-do-quiz";
+import { LinkDeAcao } from "./acao-de-texto";
 import { BOTAO_CONTINUAR, SETA_DO_BOTAO } from "./botao-continuar";
 import { FaixaDeInformacoes } from "./faixa-de-informacoes";
 import { LugarDoBotao } from "./lugar-do-botao";
@@ -260,6 +263,53 @@ function Passos({ estados }: { estados: readonly (string | undefined)[] }) {
 				</li>
 			))}
 		</ol>
+	);
+}
+
+/** Os dois caminhos educativos já vêm no HTML, inclusive sem JavaScript. */
+export function PilotoSemColeta({
+	pagina,
+	situacao,
+}: {
+	pagina: QuizNaPagina;
+	situacao: "fechado" | "indisponivel";
+}) {
+	const params = { trilha: pagina.trilha.slug };
+	return (
+		<Quiz
+			{...pagina}
+			titulo="Piloto"
+			quiz={QUIZ_DO_ANTES}
+			soOPalco
+			abertura={() => (
+				<>
+					<p className="abertura">
+						{situacao === "fechado"
+							? "O piloto não está recebendo respostas. Você pode acompanhar como uma ideia vira lei ou ir direto às 12 perguntas do quiz final."
+							: "Não foi possível consultar o piloto agora. Tente de novo mais tarde ou continue pela trilha e pelo quiz final."}
+					</p>
+					<div className="quiz-fim-acoes">
+						<Link
+							to="/trilhas/$trilha"
+							params={params}
+							className={BOTAO_CONTINUAR}
+						>
+							Ir para a trilha{" "}
+							<ArrowRight
+								aria-hidden="true"
+								className={SETA_DO_BOTAO}
+								strokeWidth={2.5}
+							/>
+						</Link>
+						<LinkDeAcao
+							to="/trilhas/$trilha/quiz-final"
+							params={params}
+							texto="Ir para o quiz final"
+						/>
+					</div>
+				</>
+			)}
+		/>
 	);
 }
 
@@ -510,6 +560,18 @@ export function QuizFinal({
 	const envio = useEnvioDoPiloto(doPiloto);
 	const participando =
 		doPiloto && piloto.fase === "participando" ? piloto : undefined;
+	// Quem voltou pelo link direto do quiz pode ter saído no meio da rodada.
+	// A consulta não atrasa o quiz e só acontece para quem começou o piloto.
+	const codigo = participando?.participacao;
+	useEffect(() => {
+		if (codigo) {
+			void lerSituacaoDoPiloto().then((situacao) => {
+				if (situacao === "fechado") {
+					encerrarParticipacao(codigo);
+				}
+			});
+		}
+	}, [codigo]);
 	const noDepois =
 		participando !== undefined &&
 		etapaFeita(participando.antes) &&
