@@ -769,6 +769,21 @@ class LimiteVisita(Base):
     quantidade: Mapped[int] = mapped_column(server_default="1")
 
 
+class LimiteVisitaPagina(Base):
+    """Cota por minuto e caminho público normalizado, sem identificar visitantes."""
+
+    __tablename__ = "limite_visita_pagina"
+    __table_args__ = (
+        CheckConstraint("janela = date_trunc('minute', janela)", name="janela_minuto"),
+        CheckConstraint(f"""caminho COLLATE "C" ~ '{PADRAO_CAMINHO_VISITA}'""", name="caminho"),
+        CheckConstraint("quantidade > 0", name="quantidade_positiva"),
+    )
+
+    janela: Mapped[datetime] = mapped_column(primary_key=True)
+    caminho: Mapped[str] = mapped_column(String(TAMANHO_CAMINHO_VISITA), primary_key=True)
+    quantidade: Mapped[int] = mapped_column(server_default="1")
+
+
 ParteOpiniao = Literal["trilhas", "parlamentares", "jogos", "edicoes"]
 PARTES_DA_OPINIAO: tuple[ParteOpiniao, ...] = get_args(ParteOpiniao)
 TAMANHO_TEXTO_OPINIAO = 2000
