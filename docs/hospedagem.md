@@ -63,6 +63,32 @@ Comece depois de conferir a inscrição de teste no ambiente anterior. A publica
 
 ## Como as tarefas funcionam
 
+Com `COLETAS_ATIVAS=true`, **Monitorar coletas do Congresso** verifica a cada seis horas
+se uma execução diária de **Coletar Congresso** iniciada nas últimas 48 horas terminou
+com sucesso nas duas Casas. Sem esse registro, a verificação falha no Actions. Ative as
+notificações de falha do Actions para acompanhar os avisos. O horário é o do início da
+execução, para que uma nova tentativa antiga não pareça uma coleta recente.
+
+Na agenda, cada Casa consulta no mínimo os sete dias completos anteriores em Brasília.
+Se a última execução diária bem-sucedida começou antes disso, a coleta volta até o dia
+em que ela começou, inclusive. Na ausência de histórico, o Actions avisa e mantém os
+sete dias. Os disparos manuais continuam respeitando o período informado.
+
+Após a coleta, a agenda compara os totais de votações e votos do intervalo com o
+resumo da Casa e confere se esses registros e os mandatos em exercício têm fontes
+consultadas desde o início da tentativa. Zero votações é válido se o banco também
+estiver vazio naquele intervalo. Uma divergência provoca uma única repetição da
+Casa após dois minutos, dentro do limite de 30 minutos do job. Se o coletor
+informar falha, valem as tentativas do cliente HTTP e a recuperação na próxima
+agenda. Uma votação que sai da fonte pode exigir revisão manual. A conferência
+não apaga registros antigos.
+
+Em caso de falha, confira os dois jobs e compare as datas no painel de números.
+Se necessário, reponha o intervalo pela execução manual na `main`. A reposição
+manual não apaga o alerta da agenda. Confira a próxima execução diária e rode o monitor.
+Um job verde não garante que a fonte publicou dados novos. Se o próprio agendador
+do GitHub parar, o monitor também pode atrasar.
+
 | Tarefa | Quando | Código e banco |
 | --- | --- | --- |
 | Coleta diária | 03h17 de Brasília (`17 6 * * *` UTC), se `COLETAS_ATIVAS=true` | YAML da `develop`, checkout da `main`, banco `producao` |

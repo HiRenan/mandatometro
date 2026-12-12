@@ -22,6 +22,12 @@ Cada endpoint tem a URL que usamos, uma tabela de campos e um exemplo real recor
 
 ## Regras que valem para as duas APIs
 
+Antes de substituir o cadastro em exercício de cada Casa, a coleta compara a lista
+recebida aos mandatos ativos no banco. Se a queda superar 10% e envolver mais de
+um mandato, interrompe a coleta e preserva o cadastro. É um sinal de possível
+truncamento. Confira a lista oficial e a paginação antes de repetir a carga.
+As verificações adicionais da agenda estão em [Hospedagem](hospedagem.md#como-as-tarefas-funcionam).
+
 - Toda chamada externa tem timeout e nova tentativa com backoff. A API da Câmara devolve 504 de vez em quando.
 - O User-Agent identifica o projeto (`mandatometro (Hack Brasil 2026)`), e a coleta respeita o robots.txt dos sites.
 - **Robots da Imprensa Nacional.** Em 18/11/2026, `https://www.in.gov.br/robots.txt` respondeu HTTP 200 com `User-agent: *` e `Disallow: /`. A exceção aprovada cobre a página de destaques e sua paginação pelo Firecrawl, com teto de seis páginas. [ADR 0006](adr/0006-destaques-do-dou.md).

@@ -26,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # A mesma fila de migrar.yml: as duas Casas e as migrations não disputam o banco.
 concurrency:
@@ -71,6 +72,15 @@ jobs:
           enable-cache: true
           cache-dependency-glob: apps/backend/uv.lock
       - run: uv sync --locked --no-dev
+      - name: Localizar a última agenda bem-sucedida das duas Casas
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          ultima=$(gh run list --workflow coleta.yml --event schedule --status success \
+            --limit 1 --json createdAt --jq '.[0].createdAt // ""')
+          echo "ULTIMA_AGENDA=$ultima" >> "$GITHUB_ENV"
       - name: Coletar e mostrar o resumo sem dados pessoais
         run: >-
           uv run --no-sync python scripts/tarefas.py coletar "$CASA"

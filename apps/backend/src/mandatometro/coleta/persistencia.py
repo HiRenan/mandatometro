@@ -4,11 +4,11 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import date
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from mandatometro.coleta.http import Resposta
+from mandatometro.coleta.http import ErroColeta, Resposta
 from mandatometro.coleta.tipos import DadosVoto
 from mandatometro.db.modelos import (
     Ato,
@@ -281,6 +281,18 @@ def sincronizar_votos(sessao: Session, votacao: Votacao, votos: Sequence[DadosVo
     sessao.flush()
     sessao.expire(votacao, ["votos"])
     return len(votos)
+
+
+def conferir_lista(sessao: Session, casa: str, quantidade: int) -> None:
+    """Antes de alterar o cadastro, recuse uma possível lista truncada."""
+    anteriores = sessao.scalar(
+        select(func.count())
+        .select_from(Mandato)
+        .join(Parlamentar)
+        .where(Parlamentar.casa == casa, Mandato.em_exercicio)
+    )
+    if anteriores - quantidade > max(1, anteriores * 0.1):
+        raise ErroColeta("Queda superior a 10% nos mandatos em exercício. Cadastro preservado.")
 
 
 def reconciliar_exercicio(
