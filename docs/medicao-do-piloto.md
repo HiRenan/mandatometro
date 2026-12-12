@@ -72,6 +72,8 @@ A tela é da #92: `apps/web/src/lib/piloto.ts` guarda o piloto no navegador, `li
 
 **Computador compartilhado.** A orientação da #40 é abrir uma janela anônima por pessoa e fechá-la ao terminar, mantendo a mesma janela entre as etapas; a página do piloto diz isso numa nota. "Recomeçar a trilha" e "Recomeçar o quiz" não bastam para trocar de pessoa. O "Começar como outra pessoa", na página do piloto, apaga os artigos lidos, as respostas dos quizzes, com as tentativas anteriores que o "Desfazer" recupera, o código e as pendências de envio, sem desfazer. Um pedido da pessoa anterior que ainda espera a API não vale para a próxima. Outra aba aberta recebe a mudança pelo evento `storage` e não recupera a participação anterior.
 
+O título do quiz final aparece enquanto o navegador consulta a disponibilidade da coleta. Nos testes de participação, aguarde o aviso da etapa na tela antes de conferir o texto ou o link para a primeira etapa.
+
 ## Relatório para o time
 
 O painel da administradora traz o mesmo resultado agregado pelo campo `piloto` de `GET /painel/numeros`. Para ler pelo CLI, rode este comando em `apps/backend` com as migrations aplicadas e `DATABASE_URL` explícito para o banco escolhido.
