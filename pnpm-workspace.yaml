@@ -6,3 +6,6 @@ catalog:
   typescript: ^6.0.3
   varlock: 1.23.0
   tailwindcss: ^4.3.3
+overrides:
+  # O gerador do cliente fixa a versão 7.0.6. A regra expira ao atualizar o pacote pai.
+  "@hey-api/shared@0.5.0>cross-spawn": 7.1.2
