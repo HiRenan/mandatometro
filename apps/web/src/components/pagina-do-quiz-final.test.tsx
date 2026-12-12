@@ -26,6 +26,10 @@ import { Route } from "@/routes/trilhas/$trilha/quiz-final";
 
 // A rota lê do ENV, do varlock, se o site tem a API, e o ENV só existe no site.
 vi.mock("@/env", () => ({ ENV: { API_URL: "https://api.exemplo.test" } }));
+vi.mock("@/lib/envio-do-piloto", async (original) => ({
+	...(await original<typeof import("@/lib/envio-do-piloto")>()),
+	lerSituacaoDoPiloto: async () => "aberto",
+}));
 
 const RESPOSTAS = "mandatometro:respostas-do-quiz";
 const TRILHA = "processo-legislativo";
@@ -65,7 +69,7 @@ async function abrir() {
 }
 
 describe("página do quiz final", () => {
-	it("no piloto, com o antes feito, diz que é a segunda etapa", async () => {
+	it("com a primeira etapa feita, explica como funciona a segunda", async () => {
 		comecarPiloto();
 		concluirEtapa("antes", 2);
 		const antes = proximoPedido();
@@ -77,10 +81,11 @@ describe("página do quiz final", () => {
 		await abrir();
 
 		expect(
-			screen.getByText(/^Piloto, segunda etapa: /, {
+			screen.getByText(/^Na segunda etapa, /, {
 				ignore: "[aria-hidden=true], [role=status]",
 			}),
 		).toBeTruthy();
+		expect(document.body.textContent).not.toMatch(/piloto/i);
 	});
 
 	it("abre com doze azulejos e, embaixo, o último artigo e a volta para a trilha", async () => {

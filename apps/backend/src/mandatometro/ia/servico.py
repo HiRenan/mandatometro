@@ -74,6 +74,16 @@ class EdicaoOcupada(ErroEdicao):
     """O prazo para obter a trava da edição se esgotou."""
 
 
+class RascunhoDesatualizado(ErroEdicao):
+    """O painel precisa identificar a edição mesmo quando não consegue abrir o rascunho."""
+
+    def __init__(self, edicao: Edicao, ordem: int) -> None:
+        super().__init__(f"Item {ordem}: os dados usados mudaram. Refaça e revise o rascunho.")
+        self.edicao_id = edicao.id
+        self.inicio = edicao.inicio
+        self.fim = edicao.fim
+
+
 class ItemRevisao(Estrito):
     id: Id
     titulo: Annotated[str, Field(min_length=1, max_length=180)]
@@ -249,9 +259,7 @@ def _conferir(
             or _dados_fatuais(atual.fatos) != _dados_fatuais(fatos)
             or atual.principal.id != item.fonte_id
         ):
-            raise ErroEdicao(
-                f"Item {item.ordem}: os dados usados mudaram. Refaça e revise o rascunho."
-            )
+            raise RascunhoDesatualizado(edicao, item.ordem)
         bases[item.id] = atual
     return bases, selecao.nomes
 

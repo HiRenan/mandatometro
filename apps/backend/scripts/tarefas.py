@@ -8,9 +8,10 @@ import json
 import logging
 import os
 import sys
+import time
 from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from io import StringIO
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -51,9 +52,41 @@ def coletar(casa: str, *, modo: str | None = None) -> int:
     anterior = logging.root.manager.disable
     logging.disable(logging.CRITICAL)
     try:
+        if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and not modo:
+            return _coleta_agendada(casa)
         return cli(argumentos) or 0
     finally:
         logging.disable(anterior)
+
+
+def _coleta_agendada(casa: str) -> int:
+    from mandatometro import db
+    from mandatometro.cli import main as cli
+    from mandatometro.coleta.integridade import conferir, periodo_agendado
+
+    hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    ultima = os.environ["ULTIMA_AGENDA"]
+    if not ultima:
+        print("::warning::Sem histórico da agenda. Confira a cobertura anterior aos sete dias.")
+    inicio, fim = periodo_agendado(ultima, hoje)
+    argumentos = ["coleta", casa, "--inicio", inicio.isoformat(), "--fim", fim.isoformat()]
+    for tentativa in range(2):
+        if tentativa:
+            print("::warning::Dados divergentes. Nova tentativa em dois minutos.")
+            time.sleep(120)
+        desde = datetime.now(UTC)
+        with redirect_stdout(StringIO()) as saida:
+            codigo = cli(argumentos)
+        resumo = json.loads(saida.getvalue())
+        print(json.dumps(resumo))
+        # O cliente HTTP já esgotou as tentativas e respeita a espera imposta pela fonte.
+        if codigo:
+            return codigo
+        with db.sessao_de_leitura_repetivel() as sessao:
+            if conferir(sessao, casa, inicio, fim, desde, resumo["votacoes"], resumo["votos"]):
+                return 0
+    print("::error::Dados divergentes ou fontes antigas. Confira a coleta da Casa.")
+    return 1
 
 
 def _rodar_etapa(

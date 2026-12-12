@@ -2,7 +2,7 @@
 
 Os nomes e os valores de exemplo ficam no .env.example, na raiz do repositório. Rodando a partir
 de apps/backend, como fazem o turbo e o Alembic, o .env da raiz também é lido. Valor vazio conta
-como ausente. Fora da Vercel vale o padrão do Docker Compose; nela, o banco é obrigatório.
+como ausente. Na Vercel, DATABASE_URL é obrigatória.
 """
 
 import re
@@ -12,7 +12,7 @@ from typing import Self
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import make_url
+from sqlalchemy import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 
@@ -23,9 +23,10 @@ class Config(BaseSettings):
 
     # A própria plataforma define VERCEL=1; fora dela, mantemos o pool do CLI/Compose.
     vercel: bool = False
-    database_url: str = (
-        "postgresql+psycopg://mandatometro:troque-esta-senha@localhost:5433/mandatometro"
-    )
+    database_url: str = Field(default="", repr=False)
+    postgres_user: str = "mandatometro"
+    postgres_db: str = "mandatometro"
+    postgres_password: SecretStr | None = None
     # A API libera o CORS para este endereço; o e-mail usa no link para sair.
     app_base_url: str = "http://localhost:3001"
     # Endereço da API visto pelo navegador e usado no cabeçalho List-Unsubscribe.
@@ -53,6 +54,20 @@ class Config(BaseSettings):
         if isinstance(valor, str) and not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valor):
             raise ValueError("PILOTO_ATE deve estar no formato AAAA-MM-DD.")
         return valor
+
+    def url_do_banco(self) -> str | URL:
+        if self.database_url:
+            return self.database_url
+        if not self.postgres_password:
+            raise ValueError("Defina POSTGRES_PASSWORD no .env para usar o banco local.")
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host="127.0.0.1",
+            port=5433,
+            database=self.postgres_db,
+        )
 
     @model_validator(mode="after")
     def banco_da_vercel(self) -> Self:

@@ -36,6 +36,9 @@ const TINTAS = [
 	{ letras: "/", sobe: 0.7363, desce: 0.0488 },
 	{ letras: "§", sobe: 0.7013, desce: 0.185 },
 	{ letras: ".", sobe: 0.1825, desce: 0 },
+	// A Archivo 900 do simulador, medida no Orca a 400 px. Na fonte, a
+	// interrogação sobe 0,7 em tanto a 62% quanto a 68% de largura.
+	{ letras: "?", sobe: 0.704, desce: 0 },
 	{ letras: "-", sobe: 0.3463, desce: -0.2037 },
 	{ letras: "0123456789", sobe: 0.7, desce: 0.0125 },
 ];

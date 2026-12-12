@@ -18,6 +18,7 @@ from mandatometro.coleta.cli import (
 )
 from mandatometro.coleta.http import ClienteHttp, ErroColeta, Resposta
 from mandatometro.coleta.persistencia import (
+    conferir_lista,
     reconciliar_exercicio,
     registrar_fonte,
     salvar_mandato,
@@ -320,6 +321,7 @@ class _Coleta:
         parlamentares = {}
         mandatos = set()
         with self.abrir_sessao() as s, s.begin():
+            conferir_lista(s, "senado", len(atuais))
             fonte = registrar_fonte(s, resposta)
             fonte_id = fonte.id
             for codigo, dados in atuais.items():

@@ -43,7 +43,7 @@ def engine() -> Engine:
             hide_parameters=True,
             connect_args={"connect_timeout": 5, "prepare_threshold": None},
         )
-    return create_engine(configuracao.database_url, pool_pre_ping=True, hide_parameters=True)
+    return create_engine(configuracao.url_do_banco(), pool_pre_ping=True, hide_parameters=True)
 
 
 def sessao() -> Session:

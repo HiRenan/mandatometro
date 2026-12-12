@@ -22,7 +22,11 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acharQuizFinal, trilhas } from "@/lib/conteudo/paginas.server";
-import { enviarEtapa, type ResultadoDoEnvio } from "@/lib/envio-do-piloto";
+import {
+	enviarEtapa,
+	lerSituacaoDoPiloto,
+	type ResultadoDoEnvio,
+} from "@/lib/envio-do-piloto";
 import {
 	comecarPiloto,
 	concluirEtapa,
@@ -45,6 +49,7 @@ vi.mock("@/env", () => ({ ENV: { API_URL: "https://api.exemplo.test" } }));
 vi.mock("@/lib/envio-do-piloto", async (original) => ({
 	...(await original<typeof import("@/lib/envio-do-piloto")>()),
 	enviarEtapa: vi.fn(),
+	lerSituacaoDoPiloto: vi.fn(),
 }));
 
 const enviar = vi.mocked(enviarEtapa);
@@ -59,29 +64,32 @@ const CHAVES = [
 ];
 
 const ABERTURA =
-	"Responda 12 perguntas sobre como nasce uma lei antes de ler a trilha. No fim dela, você responde as mesmas perguntas de novo. O site envia só quantas você acertou em cada vez: sem nome, sem e-mail e sem conta.";
+	"O que você já sabe sobre como nasce uma lei? Responda a 12 perguntas antes de ler a trilha. Depois dos seis artigos, responda às mesmas perguntas no quiz final. Só então você vê as respostas certas, as explicações e as fontes oficiais.";
 const NOTAS = [
-	"Nesta etapa, a resposta certa não aparece: ela fica para o quiz final, no fim da trilha.",
-	"O piloto é para quem tem 18 anos ou mais. Quem tem menos pode ler a trilha e fazer o quiz final, que não envia nada.",
-	"Num computador usado por mais gente, abra uma janela anônima antes de começar e deixe ela aberta até o quiz final.",
+	"A participação é opcional e só para quem tem 18 anos ou mais. Qualquer pessoa pode ler a trilha e fazer o quiz final sem enviar resultados.",
+	"Ao fim de cada etapa, o site envia o total de acertos, a etapa, a versão do quiz e um código aleatório. O mesmo código permite comparar os dois resultados. As opções que você marcou ficam neste navegador.",
+	"Use o mesmo navegador nas duas etapas. Se outras pessoas usam este aparelho, abra uma janela anônima e feche-a só depois do quiz final.",
 ];
-const CONCLUIDO = "Este navegador já participou do piloto. Obrigado!";
-const ENCERRADO =
-	"O piloto não está recebendo respostas agora. As perguntas continuam no quiz final, no fim da trilha.";
-const SEM_API = "O piloto ainda não funciona neste endereço do site.";
+const CONCLUIDO =
+	"Você já concluiu as duas etapas neste navegador. Obrigado por participar!";
+const SEM_ENVIO =
+	"Acompanhe como uma ideia vira lei em seis artigos curtos. No quiz final, responda a 12 perguntas e confira as explicações e as fontes oficiais sem enviar seu resultado.";
+const SEM_API = "O envio de resultados não está disponível neste endereço.";
+const INDISPONIVEL =
+	"Não foi possível verificar se o site pode receber seu resultado.";
 const SEM_JS =
-	"O piloto precisa do JavaScript do navegador ligado. Sem ele, nada é enviado.";
+	"Para participar, ative o JavaScript no navegador. Você pode seguir direto para a trilha sem enviar resultados.";
 const OUTRA_PESSOA =
-	"Outra pessoa usou este navegador? Comece do zero: o site apaga daqui os artigos lidos, as respostas dos quizzes e o piloto.";
-const PRONTO = "Pronto: este navegador começou do zero.";
+	"Outra pessoa usou este navegador? Começar do zero apaga daqui as marcas de leitura, as respostas dos quizzes e os dados da participação. Não dá para desfazer.";
+const PRONTO = "Pronto! Você começou do zero neste navegador.";
 const FIM_DO_ANTES =
-	"Agora leia a trilha: seis artigos curtos. No fim do último, o quiz final traz as mesmas perguntas, com a resposta certa, a explicação e a fonte de cada uma.";
+	"Agora leia os seis artigos da trilha. No fim do último, responda às mesmas perguntas no quiz final e confira a explicação e a fonte oficial de cada resposta.";
 const SEGUNDA_ETAPA =
-	"Piloto, segunda etapa: são as mesmas 12 perguntas do começo. Vale a primeira resposta de cada uma. No fim, o site envia quantas você acertou, sem o seu nome.";
+	"Na segunda etapa, você responde às mesmas 12 perguntas. Vale a primeira resposta de cada uma. Ao terminar, o site tenta enviar o total de acertos, a etapa e a versão do quiz com o mesmo código aleatório.";
 const TERMINE_O_ANTES =
-	"Piloto: termine primeiro a primeira etapa, na página do piloto.";
+	"Para participar, termine a primeira etapa em Antes da trilha. Você também pode fazer este quiz sem enviar resultados.";
 const ENCERRADO_NO_ENVIO =
-	"O piloto não está recebendo respostas agora, e esta etapa não foi enviada. As perguntas continuam aqui para você aprender.";
+	"Esta etapa não foi enviada. Você pode continuar estudando sem enviar resultados.";
 const FORA_DO_AR =
 	"Não conseguimos enviar agora. O site guarda a etapa neste navegador e tenta de novo daqui a pouco.";
 const SEM_CONEXAO =
@@ -248,7 +256,7 @@ function textoLido(elemento: Element): string {
 
 /** Os passos do piloto, cada um com o estado em palavras, como o leitor lê. */
 function passos(): string[] {
-	const lista = screen.getByRole("list", { name: "Etapas do piloto" });
+	const lista = screen.getByRole("list", { name: "Passos da atividade" });
 	return within(lista)
 		.getAllByRole("listitem")
 		.map((passo) =>
@@ -311,6 +319,7 @@ beforeEach(() => {
 	localStorage.clear();
 	enviar.mockReset();
 	enviar.mockReturnValue(new Promise(() => {}));
+	vi.mocked(lerSituacaoDoPiloto).mockReset().mockResolvedValue("aberto");
 	// O jsdom não rola a janela.
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
@@ -337,6 +346,12 @@ describe("a página do piloto, no HTML do servidor", () => {
 		for (const nota of [...NOTAS, OUTRA_PESSOA]) {
 			expect(daPagina.textContent).toContain(nota);
 		}
+		expect(daPagina.textContent).not.toMatch(/piloto/i);
+		expect(
+			within(daPagina)
+				.getByRole("link", { name: "Ir para a trilha sem participar" })
+				.getAttribute("href"),
+		).toBe(`/trilhas/${TRILHA}`);
 		expect(daPagina.querySelectorAll("button")).toHaveLength(0);
 		expect(daPagina.querySelectorAll(".quiz-cena .grande")).toHaveLength(12);
 		// As perguntas do antes não vêm nem sem JavaScript: elas mostrariam a certa.
@@ -391,6 +406,22 @@ describe("a página do piloto, no HTML do servidor", () => {
 });
 
 describe("a página do piloto", () => {
+	it("permite ir direto à trilha sem criar uma participação nem enviar resultados", async () => {
+		const router = criarRouter("/piloto", true);
+		render(<RouterProvider router={router} />);
+		const link = await screen.findByRole("link", {
+			name: "Ir para a trilha sem participar",
+		});
+		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+		expect(localStorage.getItem("mandatometro:piloto")).toBeNull();
+
+		await act(async () => fireEvent.click(link));
+
+		expect(router.state.location.pathname).toBe(`/trilhas/${TRILHA}`);
+		expect(localStorage.getItem("mandatometro:piloto")).toBeNull();
+		expect(enviar).not.toHaveBeenCalled();
+	});
+
 	it("abre com o título, os três passos e o Começar, sem resposta e sem código", async () => {
 		await abrirOPiloto();
 
@@ -580,6 +611,9 @@ describe("a página do piloto", () => {
 		expect(
 			screen.queryByRole("button", { name: /^Começar$|^Continuar$/ }),
 		).toBeNull();
+		expect(
+			screen.queryByText(/sem participar|sem enviar resultados/),
+		).toBeNull();
 	});
 
 	it("com o piloto concluído, agradece e leva à trilha", async () => {
@@ -596,27 +630,39 @@ describe("a página do piloto", () => {
 		expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
 	});
 
-	it("com o piloto encerrado, diz que ele não recebe respostas agora", async () => {
+	it("com um 410 guardado, oferece a trilha e o quiz sem reativar a participação", async () => {
 		guardarOPiloto({ fase: "encerrado" });
 		await abrirOPiloto();
 
-		expect(naTela(ENCERRADO)).toBeTruthy();
-		expect(passos()).toEqual([
-			"Antes da trilha",
-			"Os seis artigos",
-			"O quiz final",
-		]);
+		expect(naTela(SEM_ENVIO)).toBeTruthy();
+		expect(document.body.textContent).not.toMatch(
+			/piloto|encerrad|o site envia/i,
+		);
 		expect(screen.getByRole("link", { name: "Ir para a trilha" })).toBeTruthy();
+		expect(
+			screen.getByRole("link", { name: "Ir para o quiz final" }),
+		).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
+		expect(lerPiloto().fase).toBe("encerrado");
+		expect(enviar).not.toHaveBeenCalled();
+		clicar("Começar como outra pessoa");
+		expect(lerPiloto().fase).toBe("fora");
+		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+		expect(enviar).not.toHaveBeenCalled();
 	});
 
-	it("sem a API, avisa que o piloto não funciona neste endereço e não começa", async () => {
+	it("sem a API, explica a falta de envio e oferece a trilha e o quiz", async () => {
 		await abrirOPiloto({ comApi: false });
 
-		expect(naTela(SEM_API)).toBeTruthy();
+		expect(document.body.textContent).toContain(SEM_API);
+		expect(document.body.textContent).not.toMatch(
+			/piloto|encerrad|o site envia/i,
+		);
 		expect(screen.getByRole("link", { name: "Ir para a trilha" })).toBeTruthy();
+		expect(
+			screen.getByRole("link", { name: "Ir para o quiz final" }),
+		).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
-		expect(passos()[0]).toBe("Antes da trilha");
 	});
 
 	it("o Começar como outra pessoa apaga tudo o que o site guardou, e o foco fica no Pronto", async () => {
@@ -712,6 +758,58 @@ describe("o quiz final, no piloto", () => {
 		}
 
 		expect(naTela("Você terminou o quiz.")).toBeTruthy();
+		expect(lerSituacaoDoPiloto).not.toHaveBeenCalled();
+		expect(enviar).not.toHaveBeenCalled();
+	});
+
+	it("com um 410 guardado, abre o quiz sem consultar nem retomar o envio", async () => {
+		guardarOPiloto({ fase: "encerrado" });
+		await abrirOQuizFinal();
+		await esperarAApi();
+
+		expect(document.querySelector(".quiz")?.hasAttribute("data-linha")).toBe(
+			false,
+		);
+		expect(lerPiloto().fase).toBe("encerrado");
+		expect(lerSituacaoDoPiloto).not.toHaveBeenCalled();
+		expect(enviar).not.toHaveBeenCalled();
+	});
+
+	it("descarta o envio pendente ao abrir o quiz com a coleta inativa", async () => {
+		comecarPiloto();
+		concluirEtapa("antes", 3);
+		let responderConsulta = () => {};
+		vi.mocked(lerSituacaoDoPiloto).mockReturnValueOnce(
+			new Promise((resolver) => {
+				responderConsulta = () => resolver("fechado");
+			}),
+		);
+		await abrirOQuizFinal();
+		expect(naTela(/Verificando se o site pode receber/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+		expect(enviar).not.toHaveBeenCalled();
+
+		await act(async () => responderConsulta());
+
+		expect(lerPiloto().fase).toBe("encerrado");
+		expect(enviar).not.toHaveBeenCalled();
+		expect(document.body.textContent).not.toMatch(/piloto|encerrad|enviar/i);
+		clicar("Começar");
+		responderAPergunta(0, true);
+		expect(travadas()).not.toContain(true);
+	});
+
+	it("explica a falha da consulta no quiz e preserva a participação", async () => {
+		antesRecebido();
+		const participacao = lerPiloto();
+		vi.mocked(lerSituacaoDoPiloto).mockResolvedValue("indisponivel");
+		await abrirOQuizFinal();
+		await esperarAApi();
+
+		expect(document.body.textContent).toContain(INDISPONIVEL);
+		expect(document.body.textContent).not.toMatch(/piloto|encerrad/i);
+		expect(lerPiloto()).toEqual(participacao);
+		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
 		expect(enviar).not.toHaveBeenCalled();
 	});
 
@@ -811,7 +909,7 @@ describe("o quiz final, no piloto", () => {
 		);
 		expect(
 			within(linha)
-				.getByRole("link", { name: "na página do piloto" })
+				.getByRole("link", { name: "Antes da trilha" })
 				.getAttribute("href"),
 		).toBe("/piloto");
 		foraDaTela(SEGUNDA_ETAPA);
@@ -1080,8 +1178,9 @@ describe("o envio das etapas", () => {
 		await responder({ tipo: "recebida" });
 
 		expect(
-			naTela("Recebemos a segunda etapa. Obrigado por participar do piloto."),
+			naTela("Recebemos a segunda etapa. Obrigado por participar!"),
 		).toBeTruthy();
+		expect(aviso()).toBe("Recebemos a segunda etapa. Obrigado por participar!");
 		expect(lerPiloto()).toEqual({ fase: "concluido" });
 	});
 
@@ -1130,33 +1229,86 @@ describe("o envio das etapas", () => {
 });
 
 describe("a rota do piloto", () => {
-	it("abre a página do piloto com o quiz final de verdade", async () => {
+	function rota(situacao: "aberto" | "fechado" | "indisponivel") {
 		const raiz = createRootRoute({ component: () => <Outlet /> });
 		const pagina = RotaDoPiloto.update({
 			id: "/piloto",
 			path: "/piloto",
 			getParentRoute: () => raiz,
-			loader: () => PAGINA,
+			loader: () => ({ pagina: PAGINA, situacao }),
 		} as never);
-		const router = createRouter({
+		return createRouter({
 			routeTree: raiz.addChildren([pagina]),
 			history: createMemoryHistory({ initialEntries: ["/piloto"] }),
 		});
-		render(<RouterProvider router={router} />);
+	}
+
+	it("abre a página do piloto com o quiz final de verdade", async () => {
+		render(<RouterProvider router={rota("aberto")} />);
 
 		await screen.findByRole("heading", { level: 1, name: "Antes da trilha" });
 		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
 	});
 
-	it("fica fora dos buscadores", () => {
+	it.each([
+		["fechado", SEM_ENVIO],
+		["indisponivel", INDISPONIVEL],
+	] as const)(
+		"já orienta no HTML quando o piloto está %s",
+		async (estado, aviso) => {
+			const router = rota(estado);
+			await router.load();
+			const html = renderToString(<RouterProvider router={router} />);
+			expect(html).toContain(aviso);
+			expect(html).not.toContain(
+				estado === "fechado" ? INDISPONIVEL : SEM_ENVIO,
+			);
+			expect(html).not.toContain(ABERTURA);
+			expect(html).not.toContain("Duas etapas");
+			expect(html).toContain(`href="/trilhas/${TRILHA}"`);
+			expect(html).toContain(`href="/trilhas/${TRILHA}/quiz-final"`);
+			render(<RouterProvider router={router} />);
+			await screen.findByRole("link", { name: "Ir para o quiz final" });
+			expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+				"Antes da trilha",
+			);
+			expect(document.body.textContent).not.toMatch(
+				/piloto|encerrad|o site envia/i,
+			);
+			expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
+			expect(lerPiloto().fase).toBe("fora");
+			expect(enviar).not.toHaveBeenCalled();
+		},
+	);
+
+	it("libera o quiz educativo para quem parou no meio do piloto encerrado", async () => {
+		comecarPiloto();
+		vi.mocked(lerSituacaoDoPiloto).mockResolvedValue("fechado");
+		await abrirOQuizFinal();
+		await esperarAApi();
+		expect(lerPiloto().fase).toBe("encerrado");
+		expect(screen.queryByText(/termine a primeira etapa/)).toBeNull();
+		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+		expect(enviar).not.toHaveBeenCalled();
+	});
+
+	it("apresenta a atividade na aba e na prévia do link e fica fora dos buscadores", () => {
 		const cabeca = RotaDoPiloto.options.head?.({} as never) as {
 			meta: Array<Record<string, string>>;
 		};
 
-		expect(cabeca.meta).toContainEqual({ title: "Piloto · Mandatômetro" });
+		expect(cabeca.meta).toContainEqual({
+			title: "Antes da trilha · Mandatômetro",
+		});
+		expect(cabeca.meta).toContainEqual({
+			property: "og:title",
+			content: "Antes da trilha",
+		});
+		expect(JSON.stringify(cabeca.meta)).not.toMatch(/piloto|encerrad/i);
 		expect(cabeca.meta).toContainEqual({ name: "robots", content: "noindex" });
 		expect(RotaDoPiloto.options.headers?.({} as never)).toEqual({
 			"X-Robots-Tag": "noindex",
+			"Cache-Control": "no-store",
 		});
 	});
 });

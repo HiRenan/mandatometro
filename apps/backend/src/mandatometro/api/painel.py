@@ -127,6 +127,13 @@ class RotaPainel(APIRoute):
                 return _erro(409, str(erro))
             except servico.EdicaoOcupada as erro:
                 return _erro(503, str(erro))
+            except servico.RascunhoDesatualizado as erro:
+                return _erro(
+                    422,
+                    f"{erro} Refazer a edição {erro.edicao_id} "
+                    f"({erro.inicio:%d/%m/%Y} a {erro.fim:%d/%m/%Y}) descarta os ajustes manuais. "
+                    "Guarde uma cópia antes.",
+                )
             except servico.ErroEdicao as erro:
                 return _erro(422, str(erro))
             except Exception:

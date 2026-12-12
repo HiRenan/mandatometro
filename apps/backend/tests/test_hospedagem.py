@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+import yaml
 from pydantic import ValidationError
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.pool import NullPool, QueuePool
@@ -30,6 +31,42 @@ def ambiente(monkeypatch):
     db.engine.cache_clear()
     yield
     db.engine.cache_clear()
+
+
+def test_compose_exige_senha_e_publica_o_banco_so_no_computador():
+    raiz = BACKEND.parents[1]
+    servicos = yaml.safe_load((raiz / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
+    assert servicos["db"]["ports"] == ["127.0.0.1:5433:5432"]
+    senha = servicos["db"]["environment"]["POSTGRES_PASSWORD"]
+    assert senha.startswith("${POSTGRES_PASSWORD:?")
+    assert servicos["api"]["environment"]["PGPASSWORD"] == senha
+    exemplo = (raiz / ".env.example").read_text(encoding="utf-8").splitlines()
+    assert "POSTGRES_PASSWORD=" in exemplo
+    assert "DATABASE_URL=" in exemplo
+
+
+@pytest.mark.parametrize("senha", [None, ""])
+def test_banco_local_exige_senha_ao_abrir_conexao(ambiente, monkeypatch, senha):
+    monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
+    if senha is not None:
+        monkeypatch.setenv("POSTGRES_PASSWORD", senha)
+    monkeypatch.setattr(db, "config", lambda: Config(_env_file=None))
+    with pytest.raises(ValueError, match="POSTGRES_PASSWORD"):
+        db.engine()
+
+
+def test_banco_local_preserva_senha_com_caracteres_especiais(ambiente, monkeypatch):
+    senha = "exemplo:@/%?#"
+    monkeypatch.setenv("POSTGRES_PASSWORD", senha)
+    monkeypatch.setenv("POSTGRES_USER", "local")
+    monkeypatch.setenv("POSTGRES_DB", "desenvolvimento")
+    configuracao = Config(_env_file=None)
+    monkeypatch.setattr(db, "config", lambda: configuracao)
+    url = db.engine().url
+    assert (url.host, url.port) == ("127.0.0.1", 5433)
+    assert (url.username, url.database) == ("local", "desenvolvimento")
+    assert url.password == senha
+    assert senha not in repr(configuracao)
 
 
 @pytest.mark.parametrize("url", [None, ""])

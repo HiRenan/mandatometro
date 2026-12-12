@@ -43,7 +43,7 @@ Para publicar uma branch pelo painel, use **Deployments → Deployments actions 
 
 ## 2. Produção — 7 passos, cerca de 20–35 minutos
 
-Comece depois de conferir a inscrição de teste no ambiente anterior. A publicação da `develop` na `main` é uma decisão do Renan com a Atena.
+Comece depois de conferir a inscrição de teste no ambiente anterior. A publicação da `develop` na `main` é uma decisão do Renan com o time.
 
 1. **Vercel → Storage / Marketplace:** repita a criação do banco com o nome `mandatometro-producao`, **Free**, **São Paulo**. Em **Connect Project**, escolha `mandatometro-api` e ajuste a seleção inicial **Production, Preview** para apenas **Production**, sem bancos automáticos por publicação. **Confira:** é outro projeto Neon, com outras credenciais; não é uma cópia do banco de desenvolvimento.
 
@@ -51,9 +51,9 @@ Comece depois de conferir a inscrição de teste no ambiente anterior. A publica
 
 3. **API → Settings → Environment Variables → Add:** em **Production**, cadastre `APP_BASE_URL=https://mandatometro.com.br` e `API_URL=https://api.mandatometro.com.br` como **Config**. Para envio real, o Renan cadastra `RESEND_API_KEY` como segredo e `RESEND_FROM` como **Config**, com o remetente verificado. **Settings → Domains → Add:** adicione `api.mandatometro.com.br` a **Production** e crie o CNAME `api` no provedor DNS, usando o valor mostrado pela Vercel. **Confira:** HTTPS válido; banco e Resend não aparecem nas variáveis do site.
 
-   Para abrir a rodada até o fim de 01/12/2026 em Brasília, defina `PILOTO_ATIVO=true` e `PILOTO_ATE=2026-12-01` como **Config** nas variáveis da **API** e publique a API com a migration aplicada. Ela encerra os envios à meia-noite de 02/12 em Brasília (03:00 UTC). [Medição do piloto](medicao-do-piloto.md)
+   A atividade antes e depois da trilha recebe os totais de acertos quando a **API** tem `PILOTO_ATIVO=true` e `PILOTO_ATE` está vazio ou ausente. Para limitar o período, use uma data no formato `AAAA-MM-DD`. A data inclui o dia inteiro em Brasília. Publique a API após mudar essas variáveis e confira `GET /piloto/situacao`. [Medição do aprendizado](medicao-do-piloto.md)
 
-4. **GitHub → PR da develop para main:** Renan e Atena publicam a versão aprovada. A mudança de migrations no push aciona **Migrar banco** para produção. Se não houve mudança nesses arquivos, ou se a execução anterior pulou por falta do segredo, use **Actions → Migrar banco → Run workflow → main** uma vez. Confira se o passo **Aplicar as migrations** terminou com “Migration concluída até head” na `main` e se a publicação da API está pronta. A publicação e a migration são processos separados. Mantenha a folha de produção oculta até concluir os dois.
+4. **GitHub → PR da develop para main:** Renan e o time publicam a versão aprovada. A mudança de migrations no push aciona **Migrar banco** para produção. Se não houve mudança nesses arquivos, ou se a execução anterior pulou por falta do segredo, use **Actions → Migrar banco → Run workflow → main** uma vez. Confira se o passo **Aplicar as migrations** terminou com “Migration concluída até head” na `main` e se a publicação da API está pronta. A publicação e a migration são processos separados. Mantenha a folha de produção oculta até concluir os dois.
 
 5. **GitHub → Actions → Coletar Congresso → Run workflow → main:** deixe as datas vazias para carregar os sete dias completos anteriores. **Confira:** resumo das duas Casas, commit publicado na `main` e ausência de falhas. Não copie a edição de prova do banco local. A edição real precisa do preparo e da revisão da #22; só a coleta não a publica.
 
@@ -62,6 +62,32 @@ Comece depois de conferir a inscrição de teste no ambiente anterior. A publica
 7. **GitHub → Settings → Secrets and variables → Actions → Variables → New repository variable:** crie `COLETAS_ATIVAS` com valor **true**. Só faça isso depois da primeira carga de produção bem-sucedida. **Confira no próximo dia:** **Coletar Congresso** executou as duas Casas, mostrou os commits da `main` e terminou sem falhas. Para pausar a agenda, mude o valor para `false`; o disparo manual continua disponível. A #23 permanece aberta até a ativação completa, inclusive o envio dominical da #39.
 
 ## Como as tarefas funcionam
+
+Com `COLETAS_ATIVAS=true`, **Monitorar coletas do Congresso** verifica a cada seis horas
+se uma execução diária de **Coletar Congresso** iniciada nas últimas 48 horas terminou
+com sucesso nas duas Casas. Sem esse registro, a verificação falha no Actions. Ative as
+notificações de falha do Actions para acompanhar os avisos. O horário é o do início da
+execução, para que uma nova tentativa antiga não pareça uma coleta recente.
+
+Na agenda, cada Casa consulta no mínimo os sete dias completos anteriores em Brasília.
+Se a última execução diária bem-sucedida começou antes disso, a coleta volta até o dia
+em que ela começou, inclusive. Na ausência de histórico, o Actions avisa e mantém os
+sete dias. Os disparos manuais continuam respeitando o período informado.
+
+Após a coleta, a agenda compara os totais de votações e votos do intervalo com o
+resumo da Casa e confere se esses registros e os mandatos em exercício têm fontes
+consultadas desde o início da tentativa. Zero votações é válido se o banco também
+estiver vazio naquele intervalo. Uma divergência provoca uma única repetição da
+Casa após dois minutos, dentro do limite de 30 minutos do job. Se o coletor
+informar falha, valem as tentativas do cliente HTTP e a recuperação na próxima
+agenda. Uma votação que sai da fonte pode exigir revisão manual. A conferência
+não apaga registros antigos.
+
+Em caso de falha, confira os dois jobs e compare as datas no painel de números.
+Se necessário, reponha o intervalo pela execução manual na `main`. A reposição
+manual não apaga o alerta da agenda. Confira a próxima execução diária e rode o monitor.
+Um job verde não garante que a fonte publicou dados novos. Se o próprio agendador
+do GitHub parar, o monitor também pode atrasar.
 
 | Tarefa | Quando | Código e banco |
 | --- | --- | --- |
@@ -102,7 +128,7 @@ Marcar **somente_videos** e **somente_temas** juntos faz a tarefa parar com erro
 
 ## Conferir o site no ar e proteger as branches
 
-O workflow **Conferir site no ar** chama `.github/scripts/conferir_site.py`. Ele abre a página inicial, as trilhas, o artigo **O Plenário vota o projeto**, os jogos, os parlamentares, uma ficha parlamentar, uma votação, as edições e o piloto. O primeiro link canônico de `/parlamentares?uf=SP` leva à ficha, e o primeiro link de votação da ficha dá o endereço da votação. Na API, `/health` exige `status` igual a `ok` e `/edicoes?limite=1` confere uma leitura que consulta o banco. [Roteiro de conferência](../.github/scripts/conferir_site.py)
+O workflow **Conferir site no ar** chama `.github/scripts/conferir_site.py`. Ele abre a página inicial, as trilhas, o artigo **O Plenário vota o projeto**, os jogos, os parlamentares, uma ficha parlamentar, uma votação, as edições e a atividade Antes da trilha. O primeiro link canônico de `/parlamentares?uf=SP` leva à ficha, e o primeiro link de votação da ficha dá o endereço da votação. Na API, `/health` exige `status` igual a `ok` e `/edicoes?limite=1` confere uma leitura que consulta o banco. [Roteiro de conferência](../.github/scripts/conferir_site.py)
 
 Cada pedido usa `GET` e tem até 20 segundos para completar a resposta. O roteiro exige HTTP 200 e o título ou texto da página no HTML, ou os campos esperados no JSON. Após uma falha, repete o pedido uma vez, dois segundos depois. Lê as respostas diretamente, sem executar o JavaScript que registra visitas.
 
@@ -178,7 +204,7 @@ Com **refazer** desmarcado, `rascunho_existente` devolve o mesmo `edicao_id` e p
 
 1. Corrija a causa indicada no resumo da etapa `destaques`.
 2. Em **Actions → Preparar edição de sábado → Run workflow**, escolha a branch que usou o banco da rodada original (**main** para recuperar o cron). Preencha **inicio** e **fim** com as mesmas datas e marque **refazer**. A opção vem desmarcada. Refazer descarta a revisão já salva daquele rascunho.
-3. Confira se `legislacao` e `destaques` terminaram com `codigo` igual a `0`. Se uma coleta falhar de novo, a rodada fica vermelha e o resumo do rascunho registra `"refazer_ignorado": "coleta_incompleta"`. Corrija a falha e repita com as mesmas datas.
+3. Confira se `legislacao` e `destaques` terminaram com `codigo` igual a `0`. Se uma coleta falhar de novo, a rodada fica vermelha e o resumo do rascunho registra `"refazer_ignorado": "coleta_incompleta"`. Corrija a falha e repita com as mesmas datas. Se `destaques` informar `pagina_redirecionada`, o destino retornado pelo provedor difere da página de destaques pedida. A rotina mantém o rascunho anterior mesmo com a caixa de refazer marcada. Confirme se a Imprensa Nacional ainda publica os cartões no endereço previsto pela [ADR 0006](adr/0006-destaques-do-dou.md) antes de repetir a coleta.
 4. Se a agenda retornar `rascunho_refeito` ou `rascunho_criado`, use o `edicao_id` para exportar um novo arquivo, revisar e publicar antes do envio de domingo. [Como preparar a edição](newsletter.md#como-preparar-a-edição).
 
 ## Abrir o cadastro de contas

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PaginaDoPiloto } from "@/components/piloto";
+import { PaginaDoPiloto, PilotoSemColeta } from "@/components/piloto";
 import { ENV } from "@/env";
 import { buscarQuizFinal } from "@/lib/conteudo";
+import { lerSituacaoDoPiloto } from "@/lib/envio-do-piloto";
 import { metaDaPagina } from "@/lib/meta";
 import { TRILHA_DO_PILOTO } from "@/lib/piloto";
 
@@ -11,26 +12,31 @@ import { TRILHA_DO_PILOTO } from "@/lib/piloto";
 // buscadores. Os dados são os da página do quiz final, com a certa de cada
 // pergunta, que a tela só usa para contar os acertos.
 export const Route = createFileRoute("/piloto")({
-	loader: () => buscarQuizFinal({ data: { trilha: TRILHA_DO_PILOTO } }),
+	loader: async () => {
+		const [pagina, situacao] = await Promise.all([
+			buscarQuizFinal({ data: { trilha: TRILHA_DO_PILOTO } }),
+			ENV.API_URL ? lerSituacaoDoPiloto() : undefined,
+		]);
+		return { pagina, situacao };
+	},
 	head: () => ({
 		meta: [
 			...metaDaPagina({
-				titulo: "Piloto",
+				titulo: "Antes da trilha",
 				descricao:
-					"A primeira etapa do piloto do Mandatômetro: 12 perguntas sobre como nasce uma lei, antes de ler a trilha.",
+					"Aprenda como uma ideia vira lei em seis artigos curtos e confira o que aprendeu nas 12 perguntas do quiz final.",
 			}),
 			{ name: "robots", content: "noindex" },
 		],
 	}),
-	headers: () => ({ "X-Robots-Tag": "noindex" }),
+	headers: () => ({ "X-Robots-Tag": "noindex", "Cache-Control": "no-store" }),
 	component: Piloto,
 });
 
 function Piloto() {
-	return (
-		<PaginaDoPiloto
-			pagina={Route.useLoaderData()}
-			comApi={Boolean(ENV.API_URL)}
-		/>
-	);
+	const { pagina, situacao } = Route.useLoaderData();
+	if (situacao === "fechado" || situacao === "indisponivel") {
+		return <PilotoSemColeta pagina={pagina} situacao={situacao} />;
+	}
+	return <PaginaDoPiloto pagina={pagina} comApi={situacao === "aberto"} />;
 }

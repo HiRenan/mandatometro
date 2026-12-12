@@ -1,0 +1,71 @@
+# Mandatômetro
+
+> O Mandatômetro é um site gratuito, em português do Brasil, que ensina como funciona a política brasileira a partir do que o Congresso Nacional vota. É para quem vota, principalmente eleitores de 20 a 40 anos, e quer entender o que acontece depois do voto. Cada explicação traz a fonte oficial. As trilhas, os jogos e o jornal são abertos, sem cadastro.
+
+O site foi feito para o Hack Brasil 2026, na trilha Acesso à educação, e tem o código aberto. Os dados vêm da Câmara dos Deputados, do Senado Federal, do Tribunal Superior Eleitoral (TSE), do Banco Central e do Diário Oficial da União. Uma pessoa do time revisa cada edição do jornal antes de publicá-la.
+
+## O que o site oferece
+
+- [Simulador de votação](https://mandatometro.com.br/#simulador): Compare o mesmo placar em um projeto de lei ordinária e uma proposta de emenda à Constituição. O exemplo usa votos fictícios no Senado e traz a fonte oficial.
+- [Trilhas](https://mandatometro.com.br/trilhas): Artigos curtos, em linguagem simples, sobre a Constituição, os Três Poderes, os direitos e deveres e o processo legislativo. A trilha do processo legislativo tem um infográfico de como uma ideia vira lei e dois quizzes.
+- [Jogos](https://mandatometro.com.br/jogos): Você decide o próximo passo de uma proposta real no Congresso e depois vê o que aconteceu de fato, com a fonte.
+- [Parlamentares](https://mandatometro.com.br/parlamentares): Consulte os deputados federais e senadores em exercício por estado. Veja o partido, os mandatos, os votos, quando cada parlamentar votou com a maioria do partido ou divergiu e o patrimônio declarado ao TSE.
+- [Jornal legislativo](https://mandatometro.com.br/edicoes): As edições explicam votações do Congresso na semana e podem incluir destaques do Diário Oficial da União. Dá para ler no site ou receber por e-mail aos domingos.
+
+## Trilhas
+
+- [A Constituição](https://mandatometro.com.br/trilhas/constituicao-brasileira): Apresenta a Constituição Federal de 1988, sua origem, seus princípios e sua função na organização do Estado. É a base necessária para entender por que existem os três Poderes e de onde vêm os direitos e deveres das pessoas.
+- [Os Três Poderes](https://mandatometro.com.br/trilhas/tres-poderes): Explica o papel do Executivo, do Legislativo e do Judiciário, como eles se distribuem no Brasil e por que precisam atuar com independência e equilíbrio. Ao final, o leitor deve saber distinguir as funções de cada Poder e reconhecer mecanismos básicos de fiscalização.
+- [Direitos e Deveres](https://mandatometro.com.br/trilhas/direitos-e-deveres): Conecta a Constituição e o funcionamento do Estado à vida cotidiana. Apresenta direitos individuais, sociais e políticos, deveres previstos em lei e maneiras práticas de participar das decisões públicas, solicitar informações e buscar a proteção de direitos.
+- [Processo legislativo](https://mandatometro.com.br/trilhas/processo-legislativo): Como uma ideia vira lei no Brasil, passo a passo, do projeto apresentado à sanção ou ao veto.
+
+## Trilha: A Constituição
+
+- [O que é a Constituição e por que ela importa?](https://mandatometro.com.br/trilhas/constituicao-brasileira/o-que-e-a-constituicao): A Constituição define as regras fundamentais do país, organiza o Estado e protege direitos. As leis e as decisões de quem governa precisam respeitá-la.
+- [Como surgiu a Constituição de 1988?](https://mandatometro.com.br/trilhas/constituicao-brasileira/como-surgiu-a-constituicao-de-1988): Após o regime militar, o Brasil elaborou uma nova Constituição para reorganizar a vida democrática. Promulgada em 5 de outubro de 1988, ela ficou conhecida como Constituição Cidadã pela ampliação de direitos e liberdades.
+- [Quais são os princípios fundamentais do Brasil?](https://mandatometro.com.br/trilhas/constituicao-brasileira/principios-fundamentais-do-brasil): A Constituição começa definindo de onde vem o poder, quais valores orientam o Estado e quais objetivos o país deve buscar. Esses princípios ajudam a entender as demais regras.
+- [Como a Constituição é organizada?](https://mandatometro.com.br/trilhas/constituicao-brasileira/como-a-constituicao-e-organizada): Títulos e capítulos agrupam os assuntos; artigos, parágrafos e incisos ajudam a encontrar cada regra. Veja como consultar a Constituição sem precisar lê-la inteira.
+- [Como o Brasil se organiza em União, estados, Distrito Federal e municípios?](https://mandatometro.com.br/trilhas/constituicao-brasileira/uniao-estados-distrito-federal-e-municipios): A Constituição distribui autonomia e responsabilidades entre os entes federativos. Alguns serviços são locais; outros exigem a cooperação de mais de uma esfera de governo.
+- [A Constituição pode mudar? Como funcionam as emendas?](https://mandatometro.com.br/trilhas/constituicao-brasileira/como-funcionam-as-emendas-constitucionais): A Constituição pode ser alterada por emendas, com votação mais exigente que a de uma lei ordinária. Mesmo com apoio no Congresso, uma proposta precisa respeitar limites constitucionais.
+
+## Trilha: Os Três Poderes
+
+- [Por que o Brasil tem três Poderes?](https://mandatometro.com.br/trilhas/tres-poderes/por-que-tres-poderes): Criar leis, administrar e julgar são funções distribuídas entre instituições diferentes. Essa divisão, acompanhada de controles recíprocos, ajuda a limitar o exercício do poder.
+- [Onde atuam os Poderes: União, estados e municípios?](https://mandatometro.com.br/trilhas/tres-poderes/poderes-na-uniao-estados-e-municipios): Presidência, governos estaduais e prefeituras pertencem ao Executivo. O Legislativo também atua em diferentes esferas, enquanto a Justiça tem uma organização própria, sem Judiciário municipal.
+- [Poder Executivo: quem governa e administra?](https://mandatometro.com.br/trilhas/tres-poderes/poder-executivo): O Executivo organiza a administração e coloca políticas públicas em prática. Presidente, governadores e prefeitos exercem essa função em esferas distintas, com equipes e responsabilidades próprias.
+- [Poder Legislativo: quem faz leis e fiscaliza governos?](https://mandatometro.com.br/trilhas/tres-poderes/poder-legislativo): O Legislativo debate e aprova normas e acompanha a atuação do governo. Deputados, senadores e vereadores exercem essas funções nas respectivas esferas.
+- [Como um projeto se transforma em lei?](https://mandatometro.com.br/trilhas/tres-poderes/como-um-projeto-se-transforma-em-lei): Um projeto pode passar por comissões, votações e revisão antes de chegar à sanção ou ao veto. Conheça esse percurso com um exemplo hipotético de lei federal.
+- [Poder Judiciário: quem resolve conflitos e protege a Constituição?](https://mandatometro.com.br/trilhas/tres-poderes/poder-judiciario): Juízes e tribunais julgam casos conforme o Direito. Entenda os ramos da Justiça, as instâncias e a diferença entre o papel do STF e o do STJ.
+- [Como os três Poderes se fiscalizam e se limitam?](https://mandatometro.com.br/trilhas/tres-poderes/como-os-poderes-se-fiscalizam): Fiscalização parlamentar, vetos, decisões judiciais e controle de contas limitam o exercício do poder. Cada mecanismo tem finalidade e regras próprias.
+- [Ministério Público, Defensoria e TCU: são outros Poderes?](https://mandatometro.com.br/trilhas/tres-poderes/ministerio-publico-defensoria-e-tcu): Essas instituições têm missões próprias na defesa de direitos e no controle público. Conheça suas funções e entenda por que não constituem novos Poderes.
+
+## Trilha: Direitos e Deveres
+
+- [O que significa ser cidadão no Brasil?](https://mandatometro.com.br/trilhas/direitos-e-deveres/o-que-significa-ser-cidadao): Exercer a cidadania envolve direitos, responsabilidades e participação na vida coletiva. Nacionalidade, direitos fundamentais e direitos políticos são conceitos relacionados, com significados diferentes.
+- [Quais são os principais direitos individuais e garantias fundamentais?](https://mandatometro.com.br/trilhas/direitos-e-deveres/direitos-individuais-e-garantias-fundamentais): A Constituição protege liberdades, igualdade e privacidade e prevê meios para defender esses direitos. Conheça a diferença entre um direito e uma garantia.
+- [Quais são os direitos sociais e o que o Estado deve oferecer?](https://mandatometro.com.br/trilhas/direitos-e-deveres/direitos-sociais): Saúde, educação, trabalho e moradia estão entre os direitos sociais. Sua realização envolve serviços, políticas públicas e responsabilidades distribuídas entre diferentes esferas de governo.
+- [Como participar da política: voto, candidatura e decisões coletivas](https://mandatometro.com.br/trilhas/direitos-e-deveres/voto-candidatura-e-decisoes-coletivas): Votar, concorrer a cargos e participar de consultas populares são formas de exercer direitos políticos. Cada uma tem requisitos e procedimentos próprios.
+- [Quais são os deveres básicos de quem vive em sociedade?](https://mandatometro.com.br/trilhas/direitos-e-deveres/deveres-basicos-em-sociedade): A convivência envolve respeitar direitos e cumprir obrigações previstas em lei. Entenda a diferença entre um dever legal e uma atitude recomendável e como os tributos se relacionam com a vida coletiva.
+- [Quais deveres existem em situações específicas?](https://mandatometro.com.br/trilhas/direitos-e-deveres/deveres-em-situacoes-especificas): Idade, situação eleitoral e outras condições influenciam as obrigações de cada pessoa. Educação, proteção de crianças e preservação ambiental também envolvem responsabilidades compartilhadas.
+- [O que fazer quando um direito não é respeitado?](https://mandatometro.com.br/trilhas/direitos-e-deveres/quando-um-direito-nao-e-respeitado): É possível pedir providências ao órgão responsável, buscar assistência jurídica e recorrer à Justiça. O caminho adequado depende do problema e da proteção necessária.
+- [Como fiscalizar o governo e participar além do voto?](https://mandatometro.com.br/trilhas/direitos-e-deveres/fiscalizar-o-governo-e-participar-alem-do-voto): Você pode acompanhar gastos, participar de debates e encaminhar pedidos e manifestações. Entenda quando usar o Informa.BR e quando procurar uma ouvidoria pelo Fala.BR.
+
+## Trilha: Processo legislativo
+
+- [Quem pode propor uma lei](https://mandatometro.com.br/trilhas/processo-legislativo/quem-pode-propor-uma-lei): Deputados, senadores, o presidente da República e alguns tribunais podem apresentar um projeto de lei. Você também pode, desde que o projeto tenha a assinatura de pelo menos 1% dos eleitores do país.
+- [Onde o projeto começa](https://mandatometro.com.br/trilhas/processo-legislativo/onde-o-projeto-comeca): Um projeto de lei precisa ser aprovado nas duas Casas do Congresso. Em regra, quem propõe o projeto define por qual delas ele começa.
+- [O projeto passa pelas comissões](https://mandatometro.com.br/trilhas/processo-legislativo/o-projeto-passa-pelas-comissoes): Na Câmara e no Senado, o projeto costuma ser estudado primeiro por grupos menores de parlamentares, as comissões, cada uma dedicada a um tema.
+- [O Plenário vota o projeto](https://mandatometro.com.br/trilhas/processo-legislativo/o-plenario-vota-o-projeto): Alguns projetos precisam passar pelo Plenário, a reunião de todos os deputados ou de todos os senadores. Ali, o projeto é aprovado pela maioria dos votos, desde que mais da metade da Casa esteja presente.
+- [A outra Casa revisa o projeto](https://mandatometro.com.br/trilhas/processo-legislativo/a-outra-casa-revisa-o-projeto): Aprovado numa Casa, o projeto vai para a outra, que pode aprovar, mudar ou rejeitar o projeto. Se ela muda, a Casa onde o projeto começou dá a palavra final sobre as mudanças.
+- [O presidente sanciona ou veta](https://mandatometro.com.br/trilhas/processo-legislativo/o-presidente-sanciona-ou-veta): Aprovado pelo Congresso, o projeto vai para o presidente da República, que tem 15 dias úteis para sancionar ou vetar. Um veto pode ser derrubado por deputados e senadores.
+
+## Jogos
+
+- [Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes): Acompanhe, em cinco cenas, o caminho real de um projeto de lei sobre o celular na escola, e decida o próximo passo antes de ver o que aconteceu de verdade.
+- [Jogo da 6x1](https://mandatometro.com.br/jogos/6x1): Acompanhe, em cinco cenas, a tramitação real da PEC que acabou com a escala 6x1, e decida o próximo passo antes de ver o que aconteceu de verdade.
+
+## Mais
+
+- [Código-fonte](https://github.com/HiRenan/mandatometro): O README do repositório público explica a arquitetura e as fontes dos dados.
+- [Termo de consentimento da conta](https://mandatometro.com.br/termo): Saiba quais dados a conta opcional guarda e como excluir a conta.
+- [Dê sua opinião](https://mandatometro.com.br/opiniao): Envie um comentário sobre o site e, se quiser, uma nota. O formulário dispensa nome e e-mail.

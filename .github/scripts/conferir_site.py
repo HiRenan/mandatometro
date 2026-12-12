@@ -64,7 +64,7 @@ class Pagina(HTMLParser):
         return None
 
 
-def html_esperado(titulo, tag="h1", *, link=None, trecho="", aviso_indisponivel=None):
+def html_esperado(titulo, tag="h1", *, link=None, trecho=""):
     def validar(corpo):
         try:
             pagina = Pagina(corpo, tag)
@@ -72,13 +72,34 @@ def html_esperado(titulo, tag="h1", *, link=None, trecho="", aviso_indisponivel=
             return None
         if titulo not in pagina.titulos or trecho not in corpo:
             return None
-        if aviso_indisponivel is not None and aviso_indisponivel in corpo:
-            return None
         if link is not None:
             return pagina.primeiro_link(link)
         return pagina
 
     return validar
+
+
+def validar_piloto(corpo):
+    # O CI do PR consulta a develop ainda na versão 8c0fe5c.
+    if (
+        "O piloto ainda não funciona neste endereço do site." in corpo
+        or "Não foi possível consultar o piloto agora." in corpo
+    ):
+        return None
+    if "O piloto não está recebendo respostas." in corpo:
+        return html_esperado("Piloto")(corpo)
+
+    pagina = html_esperado("Antes da trilha")(corpo)
+    if pagina is None:
+        return None
+    if "Duas etapas" in corpo:
+        return pagina
+    # A falha na consulta também oferece os dois links, com outro aviso.
+    trilha = "/trilhas/processo-legislativo"
+    links = {trilha, trilha + "/quiz-final"}
+    if "sem enviar seu resultado." in corpo and links.issubset(pagina.links):
+        return pagina
+    return None
 
 
 def json_esperado(condicao):
@@ -177,14 +198,7 @@ def conferir(site, api):
         site + "/parlamentares",
         html_esperado("Parlamentares", trecho="Escolha o estado"),
     )
-    consultar(
-        "Piloto",
-        site + "/piloto",
-        html_esperado(
-            "Antes da trilha",
-            aviso_indisponivel="O piloto ainda não funciona neste endereço do site.",
-        ),
-    )
+    consultar("Antes da trilha", site + "/piloto", validar_piloto)
     consultar(
         "Edições", site + "/edicoes", html_esperado("Edições", trecho="Fonte oficial em cada item")
     )

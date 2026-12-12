@@ -227,16 +227,19 @@ function ComoVotou({ parlamentar }: { parlamentar: ParlamentarDaPagina }) {
 
 /**
  * Um voto da pessoa: a votação, o dia e o resultado, o voto num carimbo de
- * tinta (o Sim não é verde, e o Não não é vermelho), a ementa da proposição ou,
- * sem ela, a descrição oficial, e os links para quem votou como e para a página
- * oficial. Cada link tem um nome só dele para o leitor de tela. O voto contra a
- * maioria do partido leva a marca, com a sigla daquele dia e o voto da maioria,
- * em texto, logo depois do voto da pessoa.
+ * tinta, a descrição oficial e a ementa da proposição. A descrição distingue
+ * decisões sobre a mesma matéria no mesmo dia, inclusive nos links para quem
+ * usa leitor de tela. O voto contra a maioria do partido leva a marca, com a
+ * sigla daquele dia e o voto da maioria, logo depois do voto da pessoa.
  */
 function VotoDaPessoa({ voto }: { voto: VotoParlamentar }) {
 	const titulo = tituloDaVotacao(voto);
 	const dia = formatarData(voto.data.slice(0, 10));
-	const texto = voto.proposicoes[0]?.ementa ?? voto.descricao;
+	const descricao = voto.descricao.trim();
+	const ementa = voto.proposicoes[0]?.ementa?.trim();
+	const idDaDescricao = descricao
+		? `descricao-do-voto-${voto.votacao_id}`
+		: undefined;
 	const oficial = voto.url_oficial && enderecoSeguro(voto.url_oficial);
 	const daVotacao = `da votação de ${dia}: ${titulo}`;
 	const marca = contraOPartido(voto);
@@ -254,7 +257,12 @@ function VotoDaPessoa({ voto }: { voto: VotoParlamentar }) {
 				{NOME_DO_VOTO[voto.valor]}
 			</p>
 			{marca && <p className="contra-o-partido">{textoDaMarca(marca)}</p>}
-			{texto && <p className="texto-do-voto">{texto}</p>}
+			{(descricao || ementa) && (
+				<div className="texto-do-voto">
+					{descricao && <p id={idDaDescricao}>{descricao}</p>}
+					{ementa && !descricao.includes(ementa) && <p>{ementa}</p>}
+				</div>
+			)}
 			<ul role="list" className="links-do-voto">
 				<li>
 					<LinkDeAcao
@@ -262,6 +270,7 @@ function VotoDaPessoa({ voto }: { voto: VotoParlamentar }) {
 						params={{ id: String(voto.votacao_id) }}
 						texto="Ver quem votou"
 						complemento={`na votação de ${dia}: ${titulo}`}
+						aria-describedby={idDaDescricao}
 					/>
 				</li>
 				{oficial && (
@@ -270,6 +279,7 @@ function VotoDaPessoa({ voto }: { voto: VotoParlamentar }) {
 							href={oficial}
 							texto="Página oficial"
 							complemento={daVotacao}
+							aria-describedby={idDaDescricao}
 						/>
 					</li>
 				)}

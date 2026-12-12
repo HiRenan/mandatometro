@@ -4,6 +4,7 @@ import json
 import logging
 import runpy
 import sys
+from contextlib import nullcontext
 from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
@@ -75,6 +76,32 @@ def test_coleta_preserva_codigo_e_datas(tarefa, monkeypatch, casa, codigo):
     monkeypatch.setattr("mandatometro.cli.main", executar)
     assert tarefa(["coletar", casa]) == codigo
     assert recebidos == ["coleta", casa, "--inicio", "2026-11-09", "--fim", "2026-11-15"]
+
+
+@pytest.mark.parametrize(
+    "codigo,conferencias,esperado",
+    [(0, [True], 0), (0, [False, True], 0), (0, [False, False], 1), (1, [], 1)],
+)
+def test_agenda_repete_so_divergencia_uma_vez(tarefa, monkeypatch, codigo, conferencias, esperado):
+    monkeypatch.setenv("DATABASE_URL", "banco-ficticio")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("ULTIMA_AGENDA", "")
+    chamadas, esperas = [], []
+    resultados = iter(conferencias)
+
+    def executar(args):
+        chamadas.append(args)
+        print(json.dumps({"votacoes": 0, "votos": 0}))
+        return codigo
+
+    monkeypatch.setattr("mandatometro.cli.main", executar)
+    monkeypatch.setattr("mandatometro.db.sessao_de_leitura_repetivel", nullcontext)
+    monkeypatch.setattr("mandatometro.coleta.integridade.conferir", lambda *args: next(resultados))
+    monkeypatch.setattr("time.sleep", esperas.append)
+    assert tarefa(["coletar", "camara"]) == esperado
+    assert len(chamadas) == max(1, len(conferencias))
+    assert esperas == ([120] if len(chamadas) == 2 else [])
+    assert chamadas[0] == chamadas[-1]
 
 
 def test_coleta_sem_datas_usa_a_janela_existente(tarefa, monkeypatch):

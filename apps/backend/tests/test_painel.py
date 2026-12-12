@@ -14,6 +14,7 @@ from sqlalchemy import delete, event, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from test_edicao_atos import ato as ato
+from test_edicao_atos import nova_fonte
 from test_edicao_revisao import abrir as abrir
 from test_edicao_revisao import pronto
 from test_edicao_selecao import FIM, INICIO
@@ -194,6 +195,22 @@ def test_leitura_equivale_a_exportar_votacao_e_atos(cliente, admin, abrir, edica
     assert ato_retido["fontes"][0]["url_publica"] == retido.fonte.url_publica
     assert ato_retido["fontes"][0]["trecho"] is None
     assert retido.titulo not in resposta.text and retido.ementa not in resposta.text
+
+
+def test_leitura_identifica_rascunho_desatualizado_e_avisa_da_perda_de_ajustes(
+    cliente, admin, edicao_com_atos, sessao
+):
+    edicao_id, retido = edicao_com_atos
+    retido.fonte = nova_fonte(retido.fonte)
+    sessao.flush()
+
+    _erro(
+        cliente.get(RASCUNHO, headers=admin),
+        422,
+        "Item 3: os dados usados mudaram. Refaça e revise o rascunho. "
+        f"Refazer a edição {edicao_id} (09/11/2026 a 15/11/2026) descarta os ajustes manuais. "
+        "Guarde uma cópia antes.",
+    )
 
 
 def test_salva_texto_e_confirmacoes_e_recusa_arquivo_antigo(cliente, admin, abrir, edicao_id):

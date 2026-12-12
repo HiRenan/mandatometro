@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { BOTAO_CONTINUAR } from "@/components/botao-continuar";
 import { useHidratado } from "@/components/quiz";
@@ -229,9 +230,20 @@ export function Jogo({
 						) : (
 							<noscript>
 								<p className="jogo-sem-script">
-									O jogo precisa do JavaScript do navegador para rodar. As
-									lições de cada cena estão nos artigos da trilha do processo
-									legislativo.
+									O jogo precisa do JavaScript do navegador para rodar.
+									{jogo.trilha ? (
+										<>
+											{" "}
+											As lições de cada cena estão nos artigos da trilha{" "}
+											<Link
+												to="/trilhas/$trilha"
+												params={{ trilha: jogo.trilha.slug }}
+											>
+												{jogo.trilha.titulo}
+											</Link>
+											.
+										</>
+									) : null}
 								</p>
 							</noscript>
 						)}

@@ -18,6 +18,7 @@ import appCss from "../index.css?url";
 import { focarNoTitulo, outraPagina } from "../lib/foco";
 import {
 	cabecalhosDaPagina,
+	enderecoCanonico,
 	metaDaImagem,
 	preloadDaFonte,
 	TITULO_DE_ERRO,
@@ -34,54 +35,61 @@ export interface RouterAppContext {
 }
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
-	head: ({ matches }) => ({
-		meta: [
-			{
-				charSet: "utf-8",
-			},
-			{
-				name: "viewport",
-				content: "width=device-width, initial-scale=1",
-			},
-			{
-				// Um endereço que não existe, mesmo fundo como /trilhas/x/y/z, deixa uma
-				// das rotas marcada como não encontrada, e uma página que não chegou deixa
-				// a rota com erro. As páginas que existem trocam este título pelo delas.
-				title: matches.some((match) => match.status === "error")
-					? TITULO_DE_ERRO
-					: matches.some(
-								(match) => match.status === "notFound" || match._notFound,
-							)
-						? TITULO_NAO_ENCONTRADA
-						: "Mandatômetro",
-			},
-			// A cor da barra do navegador no celular segue o bloco de tinta do cabeçalho.
-			{ name: "theme-color", content: "#14161c" },
-			{ property: "og:site_name", content: "Mandatômetro" },
-			{ property: "og:locale", content: "pt_BR" },
-			...metaDaImagem(ENV.APP_BASE_URL),
-		],
-		links: [
-			{
-				rel: "stylesheet",
-				href: appCss,
-			},
-			// O ícone da aba e o da tela de início do celular (imagens/gerar.mjs).
-			{ rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
-			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-			// As fontes são pedidas junto com o CSS. Numa rede boa, chegam antes de o
-			// texto aparecer, que já sai na letra certa; numa rede lenta, chegam depois,
-			// e o texto ainda pula quando elas trocam a fonte reserva (o font-display:
-			// swap do @fontsource). Todas as páginas usam as duas primeiras. A de
-			// máquina é a do lema: todas as páginas a baixam,
-			// porque o lema está no rodapé, mas o preload só vale onde ela aparece na
-			// primeira tela. A partir de 1344 px (84rem, no index.css), é o lema do
-			// cabeçalho; abaixo disso, só a página inicial a adianta, para a frase do
-			// título (routes/index.tsx), e as outras a pedem pelo CSS, para o rodapé.
-			...[fontes.archivo, fontes.literata].map((href) => preloadDaFonte(href)),
-			preloadDaFonte(fontes.maquina, "(min-width: 84rem)"),
-		],
-	}),
+	head: ({ matches }) => {
+		const url = enderecoCanonico(ENV.APP_BASE_URL, matches);
+		return {
+			meta: [
+				{
+					charSet: "utf-8",
+				},
+				{
+					name: "viewport",
+					content: "width=device-width, initial-scale=1",
+				},
+				{
+					// Um endereço que não existe, mesmo fundo como /trilhas/x/y/z, deixa uma
+					// das rotas marcada como não encontrada, e uma página que não chegou deixa
+					// a rota com erro. As páginas que existem trocam este título pelo delas.
+					title: matches.some((match) => match.status === "error")
+						? TITULO_DE_ERRO
+						: matches.some(
+									(match) => match.status === "notFound" || match._notFound,
+								)
+							? TITULO_NAO_ENCONTRADA
+							: "Mandatômetro",
+				},
+				// A cor da barra do navegador no celular segue o bloco de tinta do cabeçalho.
+				{ name: "theme-color", content: "#14161c" },
+				{ property: "og:site_name", content: "Mandatômetro" },
+				{ property: "og:locale", content: "pt_BR" },
+				...(url ? [{ property: "og:url", content: url }] : []),
+				...metaDaImagem(ENV.APP_BASE_URL),
+			],
+			links: [
+				...(url ? [{ rel: "canonical", href: url }] : []),
+				{
+					rel: "stylesheet",
+					href: appCss,
+				},
+				// O ícone da aba e o da tela de início do celular (imagens/gerar.mjs).
+				{ rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+				// As fontes são pedidas junto com o CSS. Numa rede boa, chegam antes de o
+				// texto aparecer, que já sai na letra certa; numa rede lenta, chegam depois,
+				// e o texto ainda pula quando elas trocam a fonte reserva (o font-display:
+				// swap do @fontsource). Todas as páginas usam as duas primeiras. A de
+				// máquina é a do lema: todas as páginas a baixam,
+				// porque o lema está no rodapé, mas o preload só vale onde ela aparece na
+				// primeira tela. A partir de 1344 px (84rem, no index.css), é o lema do
+				// cabeçalho; abaixo disso, só a página inicial a adianta, para a frase do
+				// título (routes/index.tsx), e as outras a pedem pelo CSS, para o rodapé.
+				...[fontes.archivo, fontes.literata].map((href) =>
+					preloadDaFonte(href),
+				),
+				preloadDaFonte(fontes.maquina, "(min-width: 84rem)"),
+			],
+		};
+	},
 
 	// A rota raiz vale para toda página, inclusive a que não existe: fora da
 	// produção da Vercel, todas pedem aos buscadores para não indexar.

@@ -7,22 +7,37 @@ import {
 	preloadDaFonte,
 } from "./meta";
 
-const DESCRICAO_DA_INICIAL =
-	"Entenda a política brasileira, um passo de cada vez, em artigos curtos e em linguagem simples, com a fonte oficial em cada explicação.";
-
 describe("metaDaInicial", () => {
-	it("põe o lema no título da aba e a frase da página na prévia do link", () => {
-		expect(metaDaInicial()).toEqual([
-			{ title: "Mandatômetro · A política brasileira de perto." },
-			{ name: "description", content: DESCRICAO_DA_INICIAL },
-			{
-				property: "og:title",
-				content:
-					"Mandatômetro: entenda a política brasileira, um passo de cada vez",
-			},
-			{ property: "og:description", content: DESCRICAO_DA_INICIAL },
-			{ property: "og:type", content: "website" },
-		]);
+	it("associa as grafias da marca ao mesmo endereço da página inicial", () => {
+		expect(metaDaInicial("https://mandatometro.com.br", true)).toContainEqual({
+			"script:ld+json": expect.objectContaining({
+				"@type": "WebSite",
+				name: "Mandatômetro",
+				alternateName: "Mandatometro",
+				url: "https://mandatometro.com.br/",
+			}),
+		});
+	});
+
+	it("explica a oferta na aba, na busca e na prévia", () => {
+		const titulo = "Mandatômetro · Educação política com trilhas e jogos";
+		const descricao =
+			"Aprenda como uma ideia vira lei em trilhas e jogos gratuitos. Confira os votos de deputados e senadores e leia o jornal semanal com fontes oficiais.";
+		expect(metaDaInicial("https://exemplo.test", true)).toEqual(
+			expect.arrayContaining([
+				{ title: titulo },
+				{ name: "description", content: descricao },
+				{ property: "og:title", content: titulo },
+				{ property: "og:description", content: descricao },
+				{ property: "og:type", content: "website" },
+			]),
+		);
+	});
+
+	it("a prévia sem API anuncia apenas o que oferece", () => {
+		const meta = JSON.stringify(metaDaInicial("https://exemplo.test", false));
+		expect(meta).toContain("jogos");
+		expect(meta).not.toMatch(/parlamentar|jornal/);
 	});
 });
 

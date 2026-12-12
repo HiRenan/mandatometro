@@ -20,8 +20,8 @@ import type { ArtigoNaLista, PaginaInicial as Dados } from "@/lib/conteudo";
 import { PaginaInicial } from "./pagina-inicial";
 
 const LIDOS = "mandatometro:artigos-lidos";
-const PARA_QUEM =
-	"É para quem vota e quer entender o que acontece depois do voto. Cada explicação traz a fonte oficial, e você não precisa criar conta.";
+const ABERTURA =
+	"O Mandatômetro é um site gratuito de educação política para quem vota. Aprenda como uma ideia vira lei e tome decisões em jogos sobre casos reais.";
 
 /** Se `depois` vem depois de `antes` no HTML. */
 function vemDepois(antes: Node, depois: Node) {
@@ -196,32 +196,29 @@ describe("página inicial", () => {
 		}
 	});
 
-	it("diz o que é o Mandatômetro e para quem ele é", async () => {
+	it("diz o que é, para quem é e como praticar sem uma conta", async () => {
 		await mostrar();
 
+		expect(screen.getByText(ABERTURA)).toBeTruthy();
+		expect(screen.getByText(/fontes oficiais, sem criar conta/)).toBeTruthy();
+		const jogos = screen.getByRole("link", { name: "Explorar os jogos" });
+		expect(jogos.getAttribute("href")).toBe("/jogos");
 		expect(
-			screen.getByText(
-				"O Mandatômetro explica como funciona a política no Brasil, em artigos curtos e em linguagem simples. A trilha do processo legislativo mostra como uma ideia vira lei.",
-			),
-		).toBeTruthy();
-		expect(screen.getAllByText(PARA_QUEM).length).toBeGreaterThan(0);
+			vemDepois(screen.getByRole("link", { name: "Começar a trilha" }), jogos),
+		).toBe(true);
 	});
 
-	it("no celular, o botão vem antes do “para quem”; a partir do md, depois dele", async () => {
-		await mostrar();
-		const linha = screen.getByText("3 artigos · 6 min de leitura");
-		const botao = screen.getByRole("link", { name: "Começar a trilha" });
-		const copias = screen.getAllByText(PARA_QUEM);
-
-		// O mesmo parágrafo em dois lugares, e o CSS mostra um de cada vez: a
-		// ordem do HTML, que o leitor de tela e o Tab seguem, é a da tela.
-		expect(copias).toHaveLength(2);
-		const [noComputador, noCelular] = copias;
-		expect(vemDepois(noComputador, linha)).toBe(true);
-		expect(noComputador.classList.contains("hidden")).toBe(true);
-		expect(noComputador.classList.contains("md:block")).toBe(true);
-		expect(vemDepois(botao, noCelular)).toBe(true);
-		expect(noCelular.classList.contains("md:hidden")).toBe(true);
+	it("apresenta os votos e o jornal uma única vez no cartaz com a API", async () => {
+		const tela = await mostrar(pagina, {
+			newsletter: true,
+			parlamentares: true,
+		});
+		const cartaz = tela.querySelector(".cartaz");
+		expect(cartaz?.querySelectorAll(".para-quem")).toHaveLength(1);
+		expect(cartaz?.textContent).toContain(
+			"Veja como cada parlamentar votou e acompanhe o Congresso no jornal semanal.",
+		);
+		expect(cartaz?.textContent).toContain("fontes oficiais, sem criar conta");
 	});
 
 	it("começa a trilha pelo primeiro artigo, sem progresso", async () => {
@@ -507,11 +504,32 @@ describe("página inicial", () => {
 	it("sem a API, não pede dado nenhum e não fala do que ainda não existe", async () => {
 		const tela = await mostrar();
 
-		expect(tela.querySelector("form, input, select, textarea")).toBeNull();
+		expect(
+			tela.querySelector("form, input:not([type=range]), select, textarea"),
+		).toBeNull();
 		expect(tela.querySelector('a[href^="/edicoes"]')).toBeNull();
+		expect(tela.querySelector('a[href^="/parlamentares"]')).toBeNull();
 		expect(tela.textContent).not.toMatch(
 			/status da api|newsletter|inscri|edições|quiz|em breve|em construção/i,
 		);
+	});
+
+	it("com a API, separa os votos reais da fonte das regras do simulador", async () => {
+		await mostrar(pagina, { parlamentares: true });
+		const simulador = within(
+			screen.getByRole("region", { name: "Quantos votos bastam?" }),
+		);
+		const fonte = simulador.getByRole("link", {
+			name: "Senado Federal · Como são feitas as leis",
+		});
+		const votos = simulador.getByRole("link", {
+			name: "Ver os votos reais dos parlamentares",
+		});
+
+		expect(fonte.getAttribute("href")).toContain("www12.senado.leg.br");
+		expect(votos.getAttribute("href")).toBe("/parlamentares");
+		expect(votos.classList.contains("acao-de-texto")).toBe(true);
+		expect(vemDepois(fonte, votos)).toBe(true);
 	});
 
 	it("com a API, pede só o e-mail, na folha da newsletter depois do caminho", async () => {
@@ -520,9 +538,9 @@ describe("página inicial", () => {
 		const folha = screen.getByRole("region", { name: "O jornal legislativo" });
 		expect(tela.querySelectorAll("form")).toHaveLength(1);
 		expect(
-			[...tela.querySelectorAll("input, select, textarea")].map((campo) =>
-				campo.getAttribute("type"),
-			),
+			[
+				...tela.querySelectorAll("input:not([type=range]), select, textarea"),
+			].map((campo) => campo.getAttribute("type")),
 		).toEqual(["email"]);
 		expect(folha.querySelector("form")).not.toBeNull();
 		expect(
@@ -612,10 +630,15 @@ describe("página inicial", () => {
 		expect(titulo.closest("section.cartaz")).not.toBeNull();
 	});
 
-	it("sem o caminho, fica com a abertura e o botão", async () => {
+	it("sem o caminho, mantém o simulador e o botão para começar a trilha", async () => {
 		await mostrar({ trilha: pagina.trilha });
 
-		expect(screen.queryByRole("region")).toBeNull();
+		expect(
+			screen.queryByRole("region", { name: pagina.caminho?.titulo }),
+		).toBeNull();
+		expect(
+			screen.getByRole("region", { name: "Quantos votos bastam?" }),
+		).toBeTruthy();
 		expect(
 			screen
 				.getByRole("link", { name: "Começar a trilha" })

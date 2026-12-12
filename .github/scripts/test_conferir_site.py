@@ -21,6 +21,19 @@ FICHA_NO_RESUMO = SITE + "/parlamentares/891"
 VOTACAO = SITE + "/votacoes/306"
 TITULO_INICIAL = "Entenda a política brasileira, um passo de cada vez."
 CORPO_INICIAL = f"<h1><span>{TITULO_INICIAL}</span></h1>"
+PILOTO_ENCERRADO_ANTIGO = (
+    "<h1>Piloto</h1><p>O piloto não está recebendo respostas. "
+    "Você pode acompanhar como uma ideia vira lei ou ir direto às 12 perguntas do quiz final.</p>"
+)
+ANTES_DA_TRILHA = "<h1>Antes da trilha</h1>"
+LINKS_DE_ESTUDO = (
+    '<a href="/trilhas/processo-legislativo">Ir para a trilha</a>'
+    '<a href="/trilhas/processo-legislativo/quiz-final">Ir para o quiz final</a>'
+)
+SEM_ENVIO = (
+    "<p>Acompanhe como uma ideia vira lei em seis artigos curtos. No quiz final, responda a "
+    "12 perguntas e confira as explicações e as fontes oficiais sem enviar seu resultado.</p>"
+)
 CORPO_RESERVADO = "informação reservada na resposta simulada"
 PAGINAS = {
     INICIO: CORPO_INICIAL,
@@ -30,7 +43,7 @@ PAGINAS = {
     ),
     SITE + "/jogos": "<h1>Jogos</h1>",
     PARLAMENTARES: "<h1>Parlamentares</h1><select><option>Escolha o estado</option></select>",
-    PILOTO: "<h1>Antes da trilha</h1>",
+    PILOTO: ANTES_DA_TRILHA + "<span>Duas etapas</span>",
     SITE + "/edicoes": "<h1>Edições</h1><span>Fonte oficial em cada item</span>",
     LISTA: (
         '<h1>São Paulo</h1><a href="https://outro.example.com/parlamentares/1-externo">Fora</a>'
@@ -82,6 +95,40 @@ class ConferenciaTest(unittest.TestCase):
         self.assertIn("12 de 12 verificações passaram.", resumo)
         self.assertCountEqual(enderecos, PAGINAS)
 
+    def test_estudo_sem_envio_passa_na_primeira_tentativa_nas_duas_versoes(self):
+        for corpo in (ANTES_DA_TRILHA + SEM_ENVIO + LINKS_DE_ESTUDO, PILOTO_ENCERRADO_ANTIGO):
+            with self.subTest(corpo=corpo):
+                saida, resumo, enderecos = self.rodar(iter([(200, corpo, 0)] * 2), PILOTO)
+                self.assertEqual(saida, 0)
+                self.assertIn("12 de 12 verificações passaram.", resumo)
+                self.assertEqual(enderecos.count(PILOTO), 1)
+
+    def test_piloto_indisponivel_incompleto_ou_com_erro_falha(self):
+        casos = (
+            (
+                200,
+                ANTES_DA_TRILHA
+                + "<p>Não foi possível verificar se o site pode receber seu resultado.</p>"
+                + LINKS_DE_ESTUDO,
+            ),
+            (200, ANTES_DA_TRILHA),
+            (200, ANTES_DA_TRILHA + SEM_ENVIO),
+            (200, "<h1>Ocorreu um erro</h1>" + SEM_ENVIO + LINKS_DE_ESTUDO),
+            (500, ANTES_DA_TRILHA + SEM_ENVIO + LINKS_DE_ESTUDO),
+            (200, "<h1>Piloto</h1><p>Não foi possível consultar o piloto agora.</p>"),
+            (200, "<h1>Piloto</h1>"),
+            (200, "<p>O piloto não está recebendo respostas.</p>"),
+            (200, "<h1>Ocorreu um erro</h1><p>O piloto não está recebendo respostas.</p>"),
+            (500, PILOTO_ENCERRADO_ANTIGO),
+        )
+        for codigo, corpo in casos:
+            with self.subTest(codigo=codigo, corpo=corpo):
+                saida, resumo, enderecos = self.rodar(iter([(codigo, corpo, 0)] * 2), PILOTO)
+                self.assertEqual(saida, 1)
+                self.assertEqual(enderecos.count(PILOTO), 2)
+                self.assertIn("11 de 12 verificações passaram.", resumo)
+                self.assertIn(f"- Antes da trilha — `{PILOTO}` — HTTP {codigo}", resumo)
+
     def test_falhas_aparecem_no_resumo_depois_da_retentativa(self):
         casos = (
             (500, CORPO_INICIAL, 0, "HTTP 500"),
@@ -127,10 +174,16 @@ class ConferenciaTest(unittest.TestCase):
                 "<p>Os parlamentares ainda não aparecem neste endereço do site.</p>",
             ),
             (
-                "Piloto",
+                "Antes da trilha",
                 PILOTO,
-                "<h1>Antes da trilha</h1>"
-                "<p>O piloto ainda não funciona neste endereço do site.</p>",
+                PAGINAS[PILOTO] + "<p>O piloto ainda não funciona neste endereço do site.</p>",
+            ),
+            (
+                "Antes da trilha",
+                PILOTO,
+                ANTES_DA_TRILHA
+                + "<p>O envio de resultados não está disponível neste endereço.</p>"
+                + LINKS_DE_ESTUDO,
             ),
         )
         for nome, endereco, corpo in casos:
