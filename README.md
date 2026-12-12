@@ -140,7 +140,7 @@ O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA 
 - **Ausência sem motivo:** toda ausência reconhecida do Senado (`AP`, `LS`, `MIS`, `NCom`, `LAP` e `LP`, em `CODIGOS_DE_AUSENCIA`) entra como `nao_votou`, sem o código, para a licença saúde ficar igual às outras. O voto só guarda os códigos de voto e de presença da lista `CODIGOS_GRAVADOS`, e o banco recusa os demais. Um código ainda não classificado, como `NA`, entra como `outro`, sem o código, e o log não leva o código nem a pessoa: a coleta registra só a votação e quantos códigos desconhecidos vieram nela.
 - **Quem assina** deixa o e-mail, a data e o código do link de sair; a última edição aceita permite retomar um envio. Sair apaga a linha e esse marcador.
 - **Medição do aprendizado.** Cada conclusão guarda apenas código aleatório, versão do quiz, etapa e total de acertos. Não tem ligação com conta ou newsletter; não guarda turma, data nem hora da tentativa.
-- **Visitas** guardam a contagem por página pública e dia de Brasília. A cota do contador tem só o minuto e a quantidade, sem vínculo com quem visita.
+- **Visitas** guardam a contagem por página pública e dia de Brasília. A cada minuto, o contador aceita até 600 visitas por página e 3.000 no site inteiro, sem identificar quem visita. As cotas ficam separadas do histórico.
 - **Opiniões** guardam a data, a nota opcional, as partes usadas e o texto, sem vínculo com uma conta. A cota separada tem só o minuto e a quantidade.
 
 <details>

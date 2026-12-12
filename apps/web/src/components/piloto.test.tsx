@@ -16,6 +16,7 @@ import {
 	type Matcher,
 	render,
 	screen,
+	waitFor,
 	within,
 } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -817,7 +818,7 @@ describe("o quiz final, no piloto", () => {
 		antesRecebido();
 		await abrirOQuizFinal();
 
-		expect(naTela(SEGUNDA_ETAPA)).toBeTruthy();
+		await waitFor(() => expect(naTela(SEGUNDA_ETAPA)).toBeTruthy());
 		clicar("Começar");
 		responderAPergunta(0, false);
 
@@ -837,7 +838,7 @@ describe("o quiz final, no piloto", () => {
 		antesRecebido();
 		await abrirOQuizFinal();
 
-		expect(naTela(SEGUNDA_ETAPA)).toBeTruthy();
+		await waitFor(() => expect(naTela(SEGUNDA_ETAPA)).toBeTruthy());
 		expect(document.querySelector(".quiz")?.hasAttribute("data-linha")).toBe(
 			true,
 		);
@@ -904,8 +905,8 @@ describe("o quiz final, no piloto", () => {
 		comecarPiloto();
 		await abrirOQuizFinal();
 
-		const linha = naTela(
-			(_, elemento) => elemento?.textContent === TERMINE_O_ANTES,
+		const linha = await waitFor(() =>
+			naTela((_, elemento) => elemento?.textContent === TERMINE_O_ANTES),
 		);
 		expect(
 			within(linha)

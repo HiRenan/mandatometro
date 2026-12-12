@@ -856,7 +856,10 @@ Cada eleição traz `mes_inicio` em `AAAA-MM` e `total_corrigido_centavos`. O co
 | Tabela | Campos | Regra |
 | --- | --- | --- |
 | `visita` | `dia` (date), `caminho` (string de até 160 caracteres), `quantidade` (bigint) | Chave primária por dia em Brasília e caminho público. A primeira visita começa em 1. As seguintes somam 1 na mesma linha. |
-| `limite_visita` | `janela` (timestamptz), `quantidade` (int) | Chave primária no minuto, com a contagem global de até 600 visitas admitidas. O próximo pedido válido limpa as janelas anteriores ao minuto precedente. |
+| `limite_visita` | `janela` (timestamptz), `quantidade` (int) | Até 3.000 visitas admitidas no site por minuto. |
+| `limite_visita_pagina` | `janela` (timestamptz), `caminho` (string de até 160 caracteres), `quantidade` (int) | Até 600 visitas por minuto e caminho público normalizado. |
+
+Cada visita aceita consome as duas cotas e incrementa o histórico na mesma transação. Uma recusa não consome nenhuma das cotas. A limpeza das janelas anteriores ao minuto precedente só atinge as tabelas de limites. A migration 0021 cria a cota por página. A reversão remove apenas essa cota, preservando os totais diários de `visita`.
 
 `POST /visitas` recebe apenas `{"caminho":"/trilhas"}`. Desde a #298, o navegador envia o `pathname` como caminho, com `credentials: "omit"`, uma vez por página vista, fora o painel e as telas da conta (`apps/web/src/lib/visitas.ts`). A API só admite páginas públicas conhecidas, consulta o id dos itens no banco e retém apenas o id público no caminho do parlamentar. A lista de trilhas, artigos, quizzes e jogos do backend acompanha os arquivos publicados do site. A resposta é 204, inclusive para robô, caminho inválido ou corpo inválido. Quando a cota se esgota, responde 429 com `Retry-After`. Uma falha no banco recebe 503. Cada uma dessas respostas vem sem corpo.
 

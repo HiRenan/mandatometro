@@ -1,4 +1,4 @@
-"""Leitura limitada e cota global dos pedidos públicos sem identificação."""
+"""Leitura limitada e cotas dos pedidos públicos sem identificação."""
 
 import re
 from datetime import datetime, timedelta
@@ -48,15 +48,22 @@ async def ler_json_limitado[Modelo: BaseModel](
 
 
 def consumir_cota(
-    conexao: Connection, tabela: Table, instante: datetime, limite: int
+    conexao: Connection,
+    tabela: Table,
+    instante: datetime,
+    limite: int,
+    *,
+    caminho: str | None = None,
 ) -> int | None:
     minuto = instante.replace(second=0, microsecond=0)
     janela, quantidade = tabela.c.janela, tabela.c.quantidade
     conexao.execute(delete(tabela).where(janela < minuto - timedelta(minutes=1)))
     gravar = insert(tabela).values(janela=minuto)
+    if caminho is not None:
+        gravar = gravar.values(caminho=caminho)
     aceita = conexao.scalar(
         gravar.on_conflict_do_update(
-            index_elements=[janela],
+            index_elements=list(tabela.primary_key.columns),
             set_={"quantidade": quantidade + 1},
             where=quantidade < limite,
         ).returning(quantidade)
