@@ -2518,7 +2518,7 @@
             "description": "Successful Response"
           },
           "429": {
-            "description": "Cota global por minuto atingida.",
+            "description": "Cota por página ou cota global por minuto atingida.",
             "headers": {
               "Retry-After": {
                 "description": "Segundos até o próximo minuto.",

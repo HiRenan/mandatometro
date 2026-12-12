@@ -27,7 +27,7 @@ def ambiente(engine_de_teste, relogio_db, monkeypatch):
         with banco.begin() as conexao:
             conexao.execute(text("TRUNCATE edicao, fonte CASCADE"))
             if conexao.scalar(text("SELECT to_regclass('visita')")):
-                conexao.execute(text("TRUNCATE visita, limite_visita"))
+                conexao.execute(text("TRUNCATE visita, limite_visita, limite_visita_pagina"))
 
 
 def _visitas(banco):
@@ -175,11 +175,59 @@ def test_ignora_corpo_invalido_e_nao_o_repete(ambiente, corpo):
     assert _cota(banco) == []
 
 
+def test_migracao_da_cota_preserva_visitas_na_ida_e_na_volta(ambiente, alembic):
+    _, banco, _ = ambiente
+    alembic("downgrade", "0020")
+    try:
+        with banco.begin() as conexao:
+            conexao.execute(
+                text(
+                    "INSERT INTO visita (dia, caminho, quantidade) VALUES "
+                    "('2026-10-01', '/', 4500000000), ('2026-11-22', '/jogos', 17)"
+                )
+            )
+        antes = _visitas(banco)
+        alembic("upgrade", "0021")
+        assert _visitas(banco) == antes
+        alembic("downgrade", "0020")
+        assert _visitas(banco) == antes
+    finally:
+        alembic("upgrade", "head")
+
+
+def test_cota_por_pagina_isola_picos_e_preserva_o_historico(ambiente):
+    cliente, banco, relogio = ambiente
+    with banco.begin() as conexao:
+        conexao.execute(text("INSERT INTO visita VALUES ('2026-10-01', '/', 4500000000)"))
+        conexao.execute(
+            text("INSERT INTO limite_visita_pagina VALUES (:janela, '/trilhas', 599)"),
+            {"janela": INSTANTE.replace(second=0)},
+        )
+        conexao.execute(
+            text("INSERT INTO limite_visita VALUES (:janela, 599)"),
+            {"janela": INSTANTE.replace(second=0)},
+        )
+    with ThreadPoolExecutor(max_workers=2) as processos:
+        respostas = list(processos.map(lambda p: _post(cliente, p), ["/trilhas/", "/trilhas"]))
+    assert sorted(r.status_code for r in respostas) == [204, 429]
+    assert next(r for r in respostas if r.status_code == 429).headers["retry-after"] == "10"
+    _sem_corpo(_post(cliente, "/jogos"), 204)
+    assert _cota(banco) == [(601,)]
+    relogio[0] += timedelta(seconds=10)
+    _sem_corpo(_post(cliente, "/trilhas"), 204)
+    assert _visitas(banco) == [
+        ("2026-10-01", "/", 4500000000),
+        ("2026-11-22", "/jogos", 1),
+        ("2026-11-22", "/trilhas", 1),
+        ("2026-11-23", "/trilhas", 1),
+    ]
+
+
 def test_cota_global_rejeita_outro_caminho_e_reabre_no_minuto_seguinte(ambiente):
     cliente, banco, relogio = ambiente
     with banco.begin() as conexao:
         conexao.execute(
-            text("INSERT INTO limite_visita (janela, quantidade) VALUES (:janela, 599)"),
+            text("INSERT INTO limite_visita (janela, quantidade) VALUES (:janela, 2999)"),
             {"janela": INSTANTE.replace(second=0)},
         )
     _sem_corpo(_post(cliente, "/"), 204)
@@ -187,11 +235,13 @@ def test_cota_global_rejeita_outro_caminho_e_reabre_no_minuto_seguinte(ambiente)
     _sem_corpo(resposta, 429)
     assert resposta.headers["retry-after"] == "10"
     assert _visitas(banco) == [("2026-11-22", "/", 1)]
-    assert _cota(banco) == [(600,)]
+    assert _cota(banco) == [(3000,)]
+    with banco.connect() as conexao:
+        assert conexao.execute(text("SELECT caminho FROM limite_visita_pagina")).all() == [("/",)]
     relogio[0] += timedelta(seconds=10)
     _sem_corpo(_post(cliente, "/jogos"), 204)
     assert _visitas(banco) == [("2026-11-22", "/", 1), ("2026-11-23", "/jogos", 1)]
-    assert _cota(banco) == [(600,), (1,)]
+    assert _cota(banco) == [(3000,), (1,)]
 
 
 def test_falha_do_banco_tem_resposta_e_log_fixos(monkeypatch, caplog):
