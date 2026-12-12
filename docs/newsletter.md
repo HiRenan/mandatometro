@@ -49,7 +49,7 @@ A revisão também se faz no site, em `/painel`, por quem entrou com uma conta a
 
 **Pela tela:**
 
-1. Entre com a conta administradora e abra "Revisar a edição da semana", no `/perfil`. A tela carrega o rascunho mais recente. Sem rascunho, ela diz "Não há rascunho para revisar.".
+1. Entre com a conta administradora e abra "Revisar a edição da semana", no `/perfil`. A tela carrega o rascunho mais recente. Sem rascunho, ela diz "Não há rascunho para revisar." Se os dados de um item mudaram, o aviso indica o item, o ID da edição e o período. Refazer descarta os ajustes manuais. Antes de refazer, consulte a prévia de `edicao mostrar ID` fora dos logs e copie os textos que quiser manter.
 2. Confira nos resumos das coletas que as votações e os atos da semana chegaram e marque "Confirmo a cobertura da semana". Ajuste o título da edição, se quiser.
 3. Em cada item, leia os avisos e os textos oficiais, que ficam acima dos campos. Na votação, eles são a proposição, o quadro de cada votação e as fontes, com o trecho. No ato, são a data e a fonte. As fontes abrem em outra aba e a revisão fica aberta na aba atual. Ajuste o título e a explicação, com uma linha em branco entre os parágrafos, até 12. Se um artigo da trilha explicar o assunto, escolha-o e confirme. Marque "Confirmo a revisão deste item".
 4. Num ato retido pelo filtro de pessoal, abra o texto oficial na outra aba. Se ele tratar de uma pessoa, marque "Tirar este item da edição" e escreva o motivo. Se não tratar, marque "Conferi a privacidade, e o ato fica na edição". O item tirado sai do rascunho ao salvar e não volta pela tela. Para trazê-lo de volta, refaça o rascunho pelo CLI.
