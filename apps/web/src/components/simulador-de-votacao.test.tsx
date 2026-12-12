@@ -20,6 +20,17 @@ function preparar() {
 }
 
 describe("simulador de votação no Senado", () => {
+	it("identifica os votos fictícios junto ao placar e explica o turno já no HTML", () => {
+		const raiz = document.createElement("div");
+		raiz.innerHTML = renderToString(<SimuladorDeVotacao />);
+
+		expect(raiz.querySelector(".placar-simulado figcaption")?.textContent).toBe(
+			"Exemplo didático com votos fictícios",
+		);
+		expect(raiz.textContent).toContain("61 senadores votam");
+		expect(raiz.textContent).toContain("passar em um turno");
+	});
+
 	it("o HTML já traz o placar e a regra, mas só libera os controles depois de hidratar", () => {
 		const simulador = <SimuladorDeVotacao />;
 		const raiz = document.createElement("div");

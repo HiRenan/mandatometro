@@ -131,7 +131,7 @@ export function PaginaInicial({
 					</p>
 				</div>
 			</section>
-			<SimuladorDeVotacao />
+			<SimuladorDeVotacao parlamentares={parlamentares} />
 			{caminho && <InfograficoEmLinha caminho={caminho} trilha={trilha} />}
 			{parlamentares && <QuemRepresenta className="revelar" />}
 			{newsletter && (

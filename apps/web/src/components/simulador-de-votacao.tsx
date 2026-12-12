@@ -1,6 +1,6 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
-import { AcaoDeTexto } from "./acao-de-texto";
+import { AcaoDeTexto, LinkDeAcao } from "./acao-de-texto";
 import { Aviso, useAviso } from "./aviso";
 
 // Um turno fictício, só com votos sim e não. O número ímpar evita o desempate.
@@ -40,7 +40,11 @@ function resumo(sim: number) {
 }
 
 /** O exemplo completo vem no HTML. Mudar um voto só muda o desenho e o texto. */
-export function SimuladorDeVotacao() {
+export function SimuladorDeVotacao({
+	parlamentares = false,
+}: {
+	parlamentares?: boolean;
+}) {
 	const hidratado = useHydrated();
 	const [sim, definirSim] = useState(48);
 	const { aviso, avisar } = useAviso();
@@ -66,12 +70,13 @@ export function SimuladorDeVotacao() {
 					Quantos votos bastam?
 				</h2>
 				<p className="abertura">
-					Nesta simulação, 61 senadores votam sem abstenções. O mesmo placar
-					vale para um turno de cada proposta.
+					Aqui, {VOTOS} senadores votam sem abstenções. O mínimo de votos a
+					favor para passar em um turno depende do tipo de proposta.
 				</p>
 			</div>
 
-			<div className="placar-simulado">
+			<figure className="placar-simulado">
+				<figcaption>Exemplo didático com votos fictícios</figcaption>
 				<svg viewBox="0 0 280 140" aria-hidden="true" focusable="false">
 					<path fill="currentColor" d={ASSENTOS.slice(0, sim).join("")} />
 					<path
@@ -123,7 +128,7 @@ export function SimuladorDeVotacao() {
 				<p className="resumo-do-placar">{resumo(sim)}</p>
 				<p className="dica-do-placar">Mude um voto ou arraste a barra.</p>
 				<Aviso texto={aviso} />
-			</div>
+			</figure>
 
 			<dl className="regras-do-placar">
 				<div>
@@ -143,11 +148,18 @@ export function SimuladorDeVotacao() {
 					</dd>
 				</div>
 			</dl>
-			<AcaoDeTexto
-				className="fonte-do-placar"
-				texto="Senado Federal · Como são feitas as leis"
-				href="https://www12.senado.leg.br/jovemsenador/home/paginas/como-sao-feitas-as-leis"
-			/>
+			<div className="links-do-placar">
+				<AcaoDeTexto
+					texto="Senado Federal · Como são feitas as leis"
+					href="https://www12.senado.leg.br/jovemsenador/home/paginas/como-sao-feitas-as-leis"
+				/>
+				{parlamentares && (
+					<LinkDeAcao
+						to="/parlamentares"
+						texto="Ver os votos reais dos parlamentares"
+					/>
+				)}
+			</div>
 		</section>
 	);
 }
