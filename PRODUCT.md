@@ -40,7 +40,7 @@ A política explicada em linguagem simples e de forma interativa, a partir de ca
 
 ## Capabilities and Constraints
 
-- **MVP:** as trilhas (artigos, infográfico e quiz), o Jogo das Comissões, a newsletter semanal com as edições no site, a conta opcional e as páginas dos parlamentares e das votações: os deputados e os senadores de cada estado, como cada um votou, o patrimônio que cada um declarou ao TSE e quem votou como em cada votação (Renan, 21/11/2026), e a foto oficial de cada um, com o crédito da Casa (Renan, 22/11/2026).
+- **MVP:** as trilhas (artigos, infográfico e quiz), o Jogo das Comissões, o Jogo da 6x1, a newsletter semanal com as edições no site, a conta opcional, o formulário de opinião e as páginas dos parlamentares e das votações: os deputados e os senadores de cada estado, como cada um votou, o patrimônio que cada um declarou ao TSE e quem votou como em cada votação (Renan, 21/11/2026), e a foto oficial de cada um, com o crédito da Casa (Renan, 22/11/2026).
 - **Depois do MVP:**
   - nas páginas de cada parlamentar, as promessas e os atos;
   - o "fake ou fato".
@@ -63,7 +63,7 @@ A política explicada em linguagem simples e de forma interativa, a partir de ca
 
 - **O site tem quatro trilhas e 28 artigos.** Os textos ficam em Markdown na pasta `apps/web/conteudo/trilhas/`.
 - **A pesquisa sobre o que o eleitor sabe de política está no `docs/problema.md`.** Nenhuma tela afirma números sobre o eleitor sem essa fonte.
-- **O piloto ainda não aconteceu (#40).** Não há depoimentos, números de uso nem resultados para mostrar.
+- **A coleta do piloto terminou em 01/12/2026.** O time ainda não publicou resultados. [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
 
 ## Product Principles
 
