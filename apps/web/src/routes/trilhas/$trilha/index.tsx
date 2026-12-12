@@ -18,6 +18,7 @@ import { semCliqueDuplo } from "@/lib/clique";
 import { buscarTrilha } from "@/lib/conteudo";
 import { classeDaFita, fraseDoProgresso, plural } from "@/lib/formatar";
 import { metaDaPagina, metaSemPagina } from "@/lib/meta";
+import { etapaFeita, TRILHA_DO_PILOTO, usePiloto } from "@/lib/piloto";
 import {
 	contarLidos,
 	contextoDoProgresso,
@@ -75,6 +76,25 @@ function ComSeta({ children }: { children: string }) {
 	);
 }
 
+function ConviteAntesDeLer() {
+	const piloto = usePiloto();
+	const continuar = piloto.fase === "participando" && !etapaFeita(piloto.antes);
+	if (!continuar && piloto.fase !== "fora") return null;
+	return (
+		<Link
+			to="/piloto"
+			preload={false}
+			className="acao-de-texto -my-[0.9375rem]"
+		>
+			<span>
+				{continuar
+					? "Continuar o quiz opcional (18+)"
+					: "Quiz antes de ler (opcional, 18+)"}
+			</span>
+		</Link>
+	);
+}
+
 function PaginaDaTrilha() {
 	const trilha = Route.useLoaderData();
 	const lidos = useArtigosLidos();
@@ -91,6 +111,12 @@ function PaginaDaTrilha() {
 	const { aviso, avisar } = useAviso();
 	const total = trilha.artigos.length;
 	const quantosLidos = contarLidos(trilha.artigos, lidos);
+	const mostrarConvite =
+		trilha.slug === TRILHA_DO_PILOTO &&
+		quantosLidos === 0 &&
+		!apagadas &&
+		Object.keys(respostas).length === 0 &&
+		Object.keys(doQuizFinal).length === 0;
 	const ondeParou = primeiroNaoLido(trilha.artigos, lidos);
 	const minutos = trilha.artigos.reduce(
 		(soma, artigo) => soma + artigo.minutos,
@@ -184,6 +210,7 @@ function PaginaDaTrilha() {
 					    embaixo. Num clique duplo, o segundo clique fica de fora
 					    (lib/clique.ts) e, se passasse, cairia no mesmo botão. */}
 					<div className="recomeco text-pretty">
+						{mostrarConvite && <ConviteAntesDeLer />}
 						{acao && (
 							<button
 								type="button"

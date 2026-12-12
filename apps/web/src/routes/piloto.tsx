@@ -7,10 +7,9 @@ import { metaDaPagina } from "@/lib/meta";
 import { TRILHA_DO_PILOTO } from "@/lib/piloto";
 
 // A página do piloto (docs/medicao-do-piloto.md): o antes, com as perguntas do
-// quiz final da trilha do piloto, antes de ler a trilha. O endereço é dado a
-// quem participa, e nenhum menu leva até ele: a página fica fora dos
-// buscadores. Os dados são os da página do quiz final, com a certa de cada
-// pergunta, que a tela só usa para contar os acertos.
+// quiz final da trilha. O convite fica na abertura de Processo legislativo.
+// A página fica fora do menu e dos buscadores. Usa os dados do quiz final,
+// com as respostas certas, que a tela só usa para contar os acertos.
 export const Route = createFileRoute("/piloto")({
 	loader: async () => {
 		const [pagina, situacao] = await Promise.all([

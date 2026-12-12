@@ -23,12 +23,14 @@ import {
 	acharTrilha,
 	trilhas,
 } from "@/lib/conteudo/paginas.server";
+import { comecarPiloto, concluirEtapa, lerPiloto } from "@/lib/piloto";
 import { idDoArtigo } from "@/lib/progresso";
 import { Route } from "@/routes/trilhas/$trilha/index";
 
 const CHAVE = "mandatometro:artigos-lidos";
 const RESPOSTAS = "mandatometro:respostas-do-quiz";
 const TRILHA = "processo-legislativo";
+const CONVITE = "Quiz antes de ler (opcional, 18+)";
 /**
  * Os artigos da trilha de verdade, na ordem, como o navegador guarda os lidos.
  * Com todos eles lidos, a trilha está terminada.
@@ -173,6 +175,52 @@ function reservasDoBotao(): (string | undefined)[] {
 }
 
 describe("página da trilha", () => {
+	it("convida para o quiz opcional sem inscrever nem mudar o caminho direto", async () => {
+		abrir([]);
+		const primeiro = await botaoDeContinuar("Começar pelo primeiro artigo");
+		const convite = screen.getByRole("link", { name: CONVITE });
+
+		expect(convite.getAttribute("href")).toBe("/piloto");
+		expect(primeiro.getAttribute("href")).toBe(
+			`/trilhas/${TRILHA}/quem-pode-propor-uma-lei`,
+		);
+		expect(lerPiloto().fase).toBe("fora");
+		expect(window.localStorage.getItem("mandatometro:piloto")).toBeNull();
+	});
+
+	it("deixa o convite só na trilha de processo legislativo", async () => {
+		abrir([], "constituicao-brasileira");
+		await botaoDeContinuar("Começar pelo primeiro artigo");
+		expect(screen.queryByRole("link", { name: CONVITE })).toBeNull();
+	});
+
+	it("permite voltar ao quiz opcional interrompido sem trocar a participação", async () => {
+		comecarPiloto();
+		const inicial = lerPiloto();
+		abrir([]);
+		const continuar = await screen.findByRole("link", {
+			name: "Continuar o quiz opcional (18+)",
+		});
+		expect(continuar.getAttribute("href")).toBe("/piloto");
+		expect(lerPiloto()).toEqual(inicial);
+	});
+
+	it("não convida de novo quem volta da primeira etapa", async () => {
+		comecarPiloto();
+		concluirEtapa("antes", 6);
+		abrir([]);
+		await botaoDeContinuar("Começar pelo primeiro artigo");
+		expect(screen.queryByRole("link", { name: CONVITE })).toBeNull();
+		expect(lerPiloto().fase).toBe("participando");
+	});
+
+	it("não convida quem já respondeu ao quiz final mesmo sem marcar leituras", async () => {
+		responderOQuiz(0, 1);
+		abrir([]);
+		await botaoDeContinuar("Começar pelo primeiro artigo");
+		expect(screen.queryByRole("link", { name: CONVITE })).toBeNull();
+	});
+
 	it("reúne a contagem de artigos, a duração e a fonte em um parágrafo", async () => {
 		abrir([]);
 		const fonte = await screen.findByText("Fonte oficial em cada explicação");
@@ -226,6 +274,7 @@ describe("página da trilha", () => {
 	it("põe o visto do artigo lido dentro do número dele", async () => {
 		abrir([ARTIGOS[0]]);
 		await screen.findByRole("link", { name: /^Continuar de onde parou: / });
+		expect(screen.queryByRole("link", { name: CONVITE })).toBeNull();
 		const vistos = document.querySelectorAll("svg.marca-de-lido");
 
 		expect(vistos).toHaveLength(1);
@@ -421,6 +470,7 @@ describe("página da trilha", () => {
 		expect(botao.textContent).toBe("Desfazer");
 		expect(botao.closest(".recomeco")).toBe(linha);
 		expect(controlesDaLinha(botao)).toEqual([botao]);
+		expect(screen.queryByRole("link", { name: CONVITE })).toBeNull();
 		expect(lidos()).toEqual([]);
 
 		// O botão de continuar apareceu, fora da linha do "Desfazer".
