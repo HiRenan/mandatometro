@@ -21,6 +21,10 @@ FICHA_NO_RESUMO = SITE + "/parlamentares/891"
 VOTACAO = SITE + "/votacoes/306"
 TITULO_INICIAL = "Entenda a política brasileira, um passo de cada vez."
 CORPO_INICIAL = f"<h1><span>{TITULO_INICIAL}</span></h1>"
+PILOTO_ENCERRADO = (
+    "<h1>Piloto</h1><p>O piloto não está recebendo respostas. "
+    "Você pode acompanhar como uma ideia vira lei ou ir direto às 12 perguntas do quiz final.</p>"
+)
 CORPO_RESERVADO = "informação reservada na resposta simulada"
 PAGINAS = {
     INICIO: CORPO_INICIAL,
@@ -81,6 +85,28 @@ class ConferenciaTest(unittest.TestCase):
         self.assertEqual(saida, 0)
         self.assertIn("12 de 12 verificações passaram.", resumo)
         self.assertCountEqual(enderecos, PAGINAS)
+
+    def test_piloto_encerrado_passa_na_primeira_tentativa(self):
+        saida, resumo, enderecos = self.rodar(iter([(200, PILOTO_ENCERRADO, 0)] * 2), PILOTO)
+        self.assertEqual(saida, 0)
+        self.assertIn("12 de 12 verificações passaram.", resumo)
+        self.assertEqual(enderecos.count(PILOTO), 1)
+
+    def test_piloto_indisponivel_incompleto_ou_com_erro_falha(self):
+        casos = (
+            (200, "<h1>Piloto</h1><p>Não foi possível consultar o piloto agora.</p>"),
+            (200, "<h1>Piloto</h1>"),
+            (200, "<p>O piloto não está recebendo respostas.</p>"),
+            (200, "<h1>Ocorreu um erro</h1><p>O piloto não está recebendo respostas.</p>"),
+            (500, PILOTO_ENCERRADO),
+        )
+        for codigo, corpo in casos:
+            with self.subTest(codigo=codigo, corpo=corpo):
+                saida, resumo, enderecos = self.rodar(iter([(codigo, corpo, 0)] * 2), PILOTO)
+                self.assertEqual(saida, 1)
+                self.assertEqual(enderecos.count(PILOTO), 2)
+                self.assertIn("11 de 12 verificações passaram.", resumo)
+                self.assertIn(f"- Piloto — `{PILOTO}` — HTTP {codigo}", resumo)
 
     def test_falhas_aparecem_no_resumo_depois_da_retentativa(self):
         casos = (
