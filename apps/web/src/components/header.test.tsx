@@ -125,7 +125,7 @@ function temAsClasses(elemento: Element, classes: string) {
  * de cada vez.
  */
 function asListas(cabecalho: HTMLElement) {
-	return within(cabecalho).getAllByRole("navigation", { name: "Principal" });
+	return within(cabecalho).getAllByRole("navigation");
 }
 
 /** Os links de uma lista: no menu, sem a busca e a conta, que vêm depois. */
@@ -457,6 +457,11 @@ describe("o menu do celular", () => {
 		const cabecalho = await cabecalhoDoServidor();
 		const detalhes = cabecalho?.querySelector("nav.menu-do-celular > details");
 
+		expect(
+			Array.from(cabecalho?.querySelectorAll("nav") ?? [], (nav) =>
+				nav.getAttribute("aria-label"),
+			),
+		).toEqual(["Menu principal", "Menu do tablet", "Menu do celular"]);
 		expect(detalhes?.hasAttribute("open")).toBe(false);
 		expect(detalhes?.querySelector(":scope > summary")?.textContent).toBe(
 			"Menu",
