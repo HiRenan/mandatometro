@@ -453,7 +453,28 @@ pnpm --filter backend migrate   # aplica as migrations
 pnpm dev                        # site na porta 3001 e API na 8000
 ```
 
-Com o banco vazio, as trilhas e os dois jogos já abrem. Para carregar parlamentares e votações na instalação local, rode as [coletas das duas Casas](#coletas) com o `DATABASE_URL` desse banco.
+Com o banco vazio, as trilhas e os dois jogos já abrem.
+
+### Consultar dados reais das duas Casas localmente
+
+Depois das migrations, confirme que `DATABASE_URL` aponta para o banco local. Em outro terminal, na raiz, escolha um dos comandos abaixo. A carga precisa de internet e grava os dados das APIs oficiais no banco configurado.
+
+```bash
+# Desenvolvimento, com apenas o banco no Docker
+cd apps/backend
+uv run mandatometro coleta congresso
+```
+
+```bash
+# Com os três serviços no Docker, a partir da raiz
+docker compose exec api mandatometro coleta congresso
+```
+
+O comando consulta a Câmara e depois o Senado nos sete dias completos anteriores, pelo horário de Brasília. Para escolher uma semana, acrescente `--inicio 2026-11-09 --fim 2026-11-15`. O período vale para as votações. A lista de parlamentares é a de exercício na data da coleta.
+
+Confira os dois resumos JSON. Se alguma Casa indicar `completa: false`, o comando termina com código 1. Os dados já gravados permanecem disponíveis. Repita a [coleta da Casa afetada](#coletas) no mesmo intervalo. Uma semana sem votações nominais pode não ter votos individuais.
+
+Abra [Parlamentares](http://localhost:3001/parlamentares), selecione um estado e consulte a ficha e os votos de um parlamentar. A navegação usa o banco local. A carga não publica edições do jornal nem copia contas ou inscrições de produção.
 
 **Build do site.** `pnpm check-types` roda `vite build` antes do `tsc` e regrava o `.output`. Para trocar o endereço padrão da API, passe `API_URL` no ambiente de `pnpm dev`, `pnpm check-types` e `pnpm build`. Para abrir um build local, rode `node .output/server/index.mjs` em `apps/web`, onde o servidor encontra o `.env.schema` e o CLI do varlock nas dependências instaladas.
 

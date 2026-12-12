@@ -12,6 +12,7 @@ from pathlib import Path
 from mandatometro import contas_cli
 from mandatometro.avisos.cli import ParserEnvio
 from mandatometro.coleta import biografias, camara, destaques, ipca, legislacao, tse, tse_bens
+from mandatometro.coleta.cli import adicionar_argumentos_periodo, resolver_periodo
 from mandatometro.coleta.senado import registrar as registrar_senado
 from mandatometro.ia import cli as edicao
 from mandatometro.piloto.cli import registrar_comando as registrar_piloto
@@ -51,6 +52,22 @@ def main(argv: list[str] | None = None) -> int:
     casas.required = True
     camara.registrar_comando(casas)
     registrar_senado(casas)
+    congresso = casas.add_parser("congresso", help="coleta a Câmara e o Senado no mesmo período")
+    adicionar_argumentos_periodo(congresso)
+
+    def coletar_congresso(args: argparse.Namespace) -> int:
+        try:
+            inicio, fim = resolver_periodo(args.inicio, args.fim)
+        except ValueError as erro:
+            congresso.error(str(erro))
+        periodo = ["--inicio", inicio.isoformat(), "--fim", fim.isoformat()]
+        resultado = 0
+        for casa in ("camara", "senado"):
+            pedido = parser.parse_args(["coleta", casa, *periodo])
+            resultado = max(resultado, pedido.rodar(pedido))
+        return resultado
+
+    congresso.set_defaults(rodar=coletar_congresso)
     legislacao.registrar(casas)
     destaques.registrar(casas)
     tse.registrar(casas)
