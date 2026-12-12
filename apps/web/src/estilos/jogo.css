@@ -760,6 +760,7 @@
 		font-size: 0.9375rem;
 	}
 
+	.jogo-sem-script a,
 	.jogo-cartao-trilha a,
 	.jogo .lista-de-fontes a {
 		display: inline-block;

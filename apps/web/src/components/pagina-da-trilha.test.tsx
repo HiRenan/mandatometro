@@ -8,6 +8,7 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router";
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -59,13 +60,15 @@ function abrir(jaLidos: string[], trilha = TRILHA) {
 		id: "/trilhas/$trilha/",
 		path: "/trilhas/$trilha/",
 		getParentRoute: () => raiz,
-		loader: () => acharTrilha(trilhas, trilha),
+		loader: ({ params }: { params: { trilha: string } }) =>
+			acharTrilha(trilhas, params.trilha),
 	} as never);
 	const router = createRouter({
 		routeTree: raiz.addChildren([pagina]),
 		history: createMemoryHistory({ initialEntries: [`/trilhas/${trilha}`] }),
 	});
 	render(<RouterProvider router={router} />);
+	return router;
 }
 
 /** As perguntas do quiz de verdade da trilha. */
@@ -372,6 +375,28 @@ describe("página da trilha", () => {
 			`Você leu 2 de ${ARTIGOS.length}.`,
 		);
 		expect(lidos()).toEqual(ARTIGOS.slice(0, 2));
+	});
+
+	it("ao trocar de trilha pela busca, o Desfazer e o aviso da trilha anterior somem", async () => {
+		const router = abrir(ARTIGOS.slice(0, 2));
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Recomeçar a trilha" }),
+		);
+		expect(screen.getByRole("button", { name: "Desfazer" })).toBeTruthy();
+
+		await act(async () => {
+			await router.navigate({
+				to: "/trilhas/$trilha",
+				params: { trilha: "constituicao-brasileira" },
+			});
+		});
+
+		expect(
+			screen.getByRole("heading", { name: "A Constituição" }),
+		).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
+		expect(screen.queryAllByText("Você recomeçou a trilha.")).toHaveLength(0);
+		expect(lidos()).toEqual([]);
 	});
 
 	// Com a trilha terminada, o botão do lugar leva ao quiz, e vira "Começar pelo
