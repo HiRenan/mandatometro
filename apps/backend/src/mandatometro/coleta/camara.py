@@ -23,6 +23,7 @@ from mandatometro.coleta.cli import (
 )
 from mandatometro.coleta.http import ClienteHttp, ErroColeta, Resposta
 from mandatometro.coleta.persistencia import (
+    conferir_lista,
     reconciliar_exercicio,
     registrar_fonte,
     salvar_mandato,
@@ -255,6 +256,7 @@ class _Coleta:
 
         fontes_criadas = len(paginas)
         with self.criar_sessao() as sessao, sessao.begin():
+            conferir_lista(sessao, "camara", len(deputados))
             fontes = {p.url: registrar_fonte(sessao, p) for p in paginas}
             for deputado in deputados:
                 fonte = fontes[deputado.fonte.url]

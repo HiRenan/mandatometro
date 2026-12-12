@@ -133,7 +133,10 @@ def test_push_de_migration_e_manual_usam_mesmo_banco_e_fila(branch, ambiente):
 )
 def test_fila_nao_cancela_migration_pendente_ao_chegar_coleta(nome):
     workflow = ler(nome)
-    assert workflow["permissions"] == {"contents": "read"}
+    permissoes = {"contents": "read"}
+    if nome == "coleta.yml":
+        permissoes["actions"] = "read"  # Consulta a última agenda concluída.
+    assert workflow["permissions"] == permissoes
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     assert workflow["concurrency"]["queue"] == "max"
 

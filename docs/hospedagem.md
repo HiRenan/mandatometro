@@ -69,9 +69,23 @@ com sucesso nas duas Casas. Sem esse registro, a verificação falha no Actions.
 notificações de falha do Actions para acompanhar os avisos. O horário é o do início da
 execução, para que uma nova tentativa antiga não pareça uma coleta recente.
 
-Em caso de falha, confira os dois jobs, compare as datas no painel de números e reponha
-o intervalo faltante pela execução manual na `main`. A reposição manual não apaga o
-alerta da agenda. Confira a próxima execução diária e rode o monitor manualmente.
+Na agenda, cada Casa consulta no mínimo os sete dias completos anteriores em Brasília.
+Se a última execução diária bem-sucedida começou antes disso, a coleta volta até o dia
+em que ela começou, inclusive. Na ausência de histórico, o Actions avisa e mantém os
+sete dias. Os disparos manuais continuam respeitando o período informado.
+
+Após a coleta, a agenda compara os totais de votações e votos do intervalo com o
+resumo da Casa e confere se esses registros e os mandatos em exercício têm fontes
+consultadas desde o início da tentativa. Zero votações é válido se o banco também
+estiver vazio naquele intervalo. Uma divergência provoca uma única repetição da
+Casa após dois minutos, dentro do limite de 30 minutos do job. Se o coletor
+informar falha, valem as tentativas do cliente HTTP e a recuperação na próxima
+agenda. Uma votação que sai da fonte pode exigir revisão manual. A conferência
+não apaga registros antigos.
+
+Em caso de falha, confira os dois jobs e compare as datas no painel de números.
+Se necessário, reponha o intervalo pela execução manual na `main`. A reposição
+manual não apaga o alerta da agenda. Confira a próxima execução diária e rode o monitor.
 Um job verde não garante que a fonte publicou dados novos. Se o próprio agendador
 do GitHub parar, o monitor também pode atrasar.
 
