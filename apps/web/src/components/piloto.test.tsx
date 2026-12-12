@@ -22,7 +22,11 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acharQuizFinal, trilhas } from "@/lib/conteudo/paginas.server";
-import { enviarEtapa, type ResultadoDoEnvio } from "@/lib/envio-do-piloto";
+import {
+	enviarEtapa,
+	lerSituacaoDoPiloto,
+	type ResultadoDoEnvio,
+} from "@/lib/envio-do-piloto";
 import {
 	comecarPiloto,
 	concluirEtapa,
@@ -45,6 +49,7 @@ vi.mock("@/env", () => ({ ENV: { API_URL: "https://api.exemplo.test" } }));
 vi.mock("@/lib/envio-do-piloto", async (original) => ({
 	...(await original<typeof import("@/lib/envio-do-piloto")>()),
 	enviarEtapa: vi.fn(),
+	lerSituacaoDoPiloto: vi.fn(),
 }));
 
 const enviar = vi.mocked(enviarEtapa);
@@ -311,6 +316,7 @@ beforeEach(() => {
 	localStorage.clear();
 	enviar.mockReset();
 	enviar.mockReturnValue(new Promise(() => {}));
+	vi.mocked(lerSituacaoDoPiloto).mockResolvedValue("aberto");
 	// O jsdom não rola a janela.
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
@@ -1130,22 +1136,57 @@ describe("o envio das etapas", () => {
 });
 
 describe("a rota do piloto", () => {
-	it("abre a página do piloto com o quiz final de verdade", async () => {
+	function rota(situacao: "aberto" | "fechado" | "indisponivel") {
 		const raiz = createRootRoute({ component: () => <Outlet /> });
 		const pagina = RotaDoPiloto.update({
 			id: "/piloto",
 			path: "/piloto",
 			getParentRoute: () => raiz,
-			loader: () => PAGINA,
+			loader: () => ({ pagina: PAGINA, situacao }),
 		} as never);
-		const router = createRouter({
+		return createRouter({
 			routeTree: raiz.addChildren([pagina]),
 			history: createMemoryHistory({ initialEntries: ["/piloto"] }),
 		});
-		render(<RouterProvider router={router} />);
+	}
+
+	it("abre a página do piloto com o quiz final de verdade", async () => {
+		render(<RouterProvider router={rota("aberto")} />);
 
 		await screen.findByRole("heading", { level: 1, name: "Antes da trilha" });
 		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+	});
+
+	it.each([
+		["fechado", "O piloto não está recebendo respostas"],
+		["indisponivel", "Não foi possível consultar"],
+	] as const)(
+		"já orienta no HTML quando o piloto está %s",
+		async (estado, aviso) => {
+			const router = rota(estado);
+			await router.load();
+			const html = renderToString(<RouterProvider router={router} />);
+			expect(html).toContain(aviso);
+			expect(html).not.toContain(ABERTURA);
+			expect(html).toContain(`href="/trilhas/${TRILHA}"`);
+			expect(html).toContain(`href="/trilhas/${TRILHA}/quiz-final"`);
+			render(<RouterProvider router={router} />);
+			await screen.findByRole("link", { name: "Ir para o quiz final" });
+			expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
+			expect(lerPiloto().fase).toBe("fora");
+			expect(enviar).not.toHaveBeenCalled();
+		},
+	);
+
+	it("libera o quiz educativo para quem parou no meio do piloto encerrado", async () => {
+		comecarPiloto();
+		vi.mocked(lerSituacaoDoPiloto).mockResolvedValue("fechado");
+		await abrirOQuizFinal();
+		await esperarAApi();
+		expect(lerPiloto().fase).toBe("encerrado");
+		expect(screen.queryByText(/termine primeiro a primeira etapa/)).toBeNull();
+		expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+		expect(enviar).not.toHaveBeenCalled();
 	});
 
 	it("fica fora dos buscadores", () => {
@@ -1157,6 +1198,7 @@ describe("a rota do piloto", () => {
 		expect(cabeca.meta).toContainEqual({ name: "robots", content: "noindex" });
 		expect(RotaDoPiloto.options.headers?.({} as never)).toEqual({
 			"X-Robots-Tag": "noindex",
+			"Cache-Control": "no-store",
 		});
 	});
 });

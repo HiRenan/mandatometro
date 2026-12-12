@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -16,6 +17,7 @@ from mandatometro.piloto import VERSAO_QUIZ
 from mandatometro.piloto.limite import LimiteAtingido
 
 ROTA = "/piloto/tentativas"
+SITUACAO = "/piloto/situacao"
 
 
 def test_openapi_exige_situacao_e_documenta_todos_os_erros_sem_entrada():
@@ -65,6 +67,45 @@ def pedido(**campos):
         "acertos": 7,
         **campos,
     }
+
+
+@pytest.mark.parametrize(
+    "ativo, ate, aberto",
+    [("false", None, False), ("true", None, True), ("true", "2000-01-01", False)],
+)
+def test_consulta_da_coleta_sem_banco_nem_cota(ambiente, monkeypatch, ativo, ate, aberto):
+    cliente, chamadas = ambiente
+    monkeypatch.setenv("PILOTO_ATIVO", ativo)
+    if ate:
+        monkeypatch.setenv("PILOTO_ATE", ate)
+    monkeypatch.setattr(piloto, "engine", lambda: pytest.fail("Consulta abriu o banco"))
+
+    resposta = cliente.get(SITUACAO)
+    assert resposta.status_code == 200
+    assert resposta.json() == {"aberto": aberto}
+    assert resposta.headers["cache-control"] == "no-store"
+    assert chamadas == []
+
+
+def test_consulta_e_envio_viram_juntos_a_meia_noite_em_brasilia(ambiente, monkeypatch):
+    cliente, chamadas = ambiente
+    monkeypatch.setenv("PILOTO_ATE", "2026-12-01")
+    agora = datetime(2026, 12, 2, 2, 59, 59, tzinfo=UTC)
+
+    class Relogio:
+        @staticmethod
+        def now(tz):
+            return agora.astimezone(tz)
+
+    monkeypatch.setattr(piloto, "datetime", Relogio)
+    assert cliente.get(SITUACAO).json() == {"aberto": True}
+    assert cliente.post(ROTA, json=pedido()).status_code == 200
+    chamadas.clear()
+
+    agora = datetime(2026, 12, 2, 3, 0, tzinfo=UTC)
+    assert cliente.get(SITUACAO).json() == {"aberto": False}
+    assert cliente.post(ROTA, json=pedido()).status_code == 410
+    assert chamadas == []
 
 
 def test_desligado_por_padrao_sem_abrir_banco(monkeypatch):

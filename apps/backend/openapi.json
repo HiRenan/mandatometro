@@ -2305,6 +2305,27 @@
         }
       }
     },
+    "/piloto/situacao": {
+      "get": {
+        "tags": [
+          "piloto"
+        ],
+        "summary": "Consultar se o piloto recebe respostas",
+        "operationId": "consultar_situacao_piloto",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoPiloto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/piloto/tentativas": {
       "post": {
         "tags": [
@@ -4902,6 +4923,19 @@
           "ultimas_coletas"
         ],
         "title": "SistemaPainel"
+      },
+      "SituacaoPiloto": {
+        "properties": {
+          "aberto": {
+            "type": "boolean",
+            "title": "Aberto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aberto"
+        ],
+        "title": "SituacaoPiloto"
       },
       "TemaId": {
         "type": "string",

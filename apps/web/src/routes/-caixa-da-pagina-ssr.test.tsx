@@ -347,7 +347,10 @@ function criarRouter() {
 				),
 			),
 			RotaDoPiloto.update(
-				naRaiz("/piloto", () => acharQuizFinal(trilhas, TRILHA_DO_PILOTO)),
+				naRaiz("/piloto", () => ({
+					pagina: acharQuizFinal(trilhas, TRILHA_DO_PILOTO),
+					situacao: "aberto",
+				})),
 			),
 			RotaDosJogos.update(naRaiz("/jogos/", () => listarJogos(jogos))),
 			RotaDoJogo.update(

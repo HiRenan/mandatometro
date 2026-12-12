@@ -1,4 +1,8 @@
-import { type PedidoTentativaPiloto, registrarTentativaPiloto } from "@/client";
+import {
+	consultarSituacaoPiloto,
+	type PedidoTentativaPiloto,
+	registrarTentativaPiloto,
+} from "@/client";
 
 // O envio de uma etapa do piloto, pelo cliente gerado da API
 // (docs/medicao-do-piloto.md). A função daqui não lança erro: cada resposta vira
@@ -11,6 +15,28 @@ const TEMPO_DE_ESPERA = 20_000;
 
 /** As esperas antes de cada reenvio, em segundos; depois, um minuto a cada vez. */
 const ESPERAS = [5, 15, 30, 60] as const;
+
+/** Só a API sabe se a rodada ainda está aberta, pelo horário de Brasília. */
+export async function lerSituacaoDoPiloto(): Promise<
+	"aberto" | "fechado" | "indisponivel"
+> {
+	const desistir = new AbortController();
+	const relogio = setTimeout(() => desistir.abort(), 3_000);
+	try {
+		const { data, response } = await consultarSituacaoPiloto({
+			signal: desistir.signal,
+			cache: "no-store",
+		});
+		if (response?.ok && typeof data?.aberto === "boolean") {
+			return data.aberto ? "aberto" : "fechado";
+		}
+		return "indisponivel";
+	} catch {
+		return "indisponivel";
+	} finally {
+		clearTimeout(relogio);
+	}
+}
 
 export type ResultadoDoEnvio =
 	/** A API guardou a etapa, ou já tinha guardado a primeira conclusão dela. */

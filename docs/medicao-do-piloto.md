@@ -30,6 +30,8 @@ A API aceita `depois` sem `antes`, pois entregas podem chegar fora de ordem. O r
 
 ## Contrato HTTP
 
+`GET /piloto/situacao` responde com `{"aberto": true}` ou `{"aberto": false}` e `Cache-Control: no-store`. A consulta usa a mesma regra de ativação e de prazo do envio, sem código de participante, acesso ao banco ou consumo da cota de tentativas.
+
 `POST /piloto/tentativas`, `Content-Type: application/json`, sem autenticação. Operação gerada: `registrar_tentativa_piloto`. Exemplo com identificador inventado:
 
 ```json
@@ -57,6 +59,8 @@ Uma falha de rede também permite reenvio da mesma chave e corpo. Com a coleta d
 CORS aceita apenas `APP_BASE_URL` e expõe `Retry-After`; não autentica quem envia. As respostas levam `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. Corpos, códigos, cabeçalhos e exceções brutas não entram nos logs. **O UUID vai somente no corpo, nunca no caminho ou na query string:** a hospedagem da #23 registra o caminho dos pedidos e não seu corpo. Verificar também proxies, monitoramento e logs do banco antes de ativar; não acrescentar captura de payloads para depurar o piloto.
 
 ## A tela do piloto
+
+Antes de oferecer a primeira etapa, `/piloto` consulta a situação da coleta. Se a coleta terminou, o HTML já oferece a trilha e o quiz final. Se a consulta falhar, a página informa a indisponibilidade e mantém os dois links. No quiz final, quem deixou uma participação pela metade pode continuar estudando quando a API confirma o encerramento. Uma falha de conexão preserva a participação.
 
 A tela é da #92: `apps/web/src/lib/piloto.ts` guarda o piloto no navegador, `lib/envio-do-piloto.ts` faz o pedido, `lib/reenvio-do-piloto.ts` cuida das tentativas, e `components/piloto.tsx` mostra as duas etapas. O visual está no [DESIGN.md](../DESIGN.md), em "O piloto". O Renan escolheu em 16/11/2026 a página só pelo endereço, o mesmo código nas duas etapas, o antes sem a resposta certa, o piloto para quem tem 18 anos ou mais e o "Começar como outra pessoa" sem desfazer.
 
