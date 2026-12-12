@@ -63,6 +63,18 @@ Comece depois de conferir a inscrição de teste no ambiente anterior. A publica
 
 ## Como as tarefas funcionam
 
+Com `COLETAS_ATIVAS=true`, **Monitorar coletas do Congresso** verifica a cada seis horas
+se uma execução diária de **Coletar Congresso** iniciada nas últimas 48 horas terminou
+com sucesso nas duas Casas. Sem esse registro, a verificação falha no Actions. Ative as
+notificações de falha do Actions para acompanhar os avisos. O horário é o do início da
+execução, para que uma nova tentativa antiga não pareça uma coleta recente.
+
+Em caso de falha, confira os dois jobs, compare as datas no painel de números e reponha
+o intervalo faltante pela execução manual na `main`. A reposição manual não apaga o
+alerta da agenda. Confira a próxima execução diária e rode o monitor manualmente.
+Um job verde não garante que a fonte publicou dados novos. Se o próprio agendador
+do GitHub parar, o monitor também pode atrasar.
+
 | Tarefa | Quando | Código e banco |
 | --- | --- | --- |
 | Coleta diária | 03h17 de Brasília (`17 6 * * *` UTC), se `COLETAS_ATIVAS=true` | YAML da `develop`, checkout da `main`, banco `producao` |

@@ -1,0 +1,35 @@
+name: Monitorar coletas do Congresso
+
+on:
+  schedule:
+    - cron: "43 */6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/monitorar-coletas.yml
+      - .github/scripts/monitorar_coletas.py
+      - .github/scripts/test_monitorar_coletas.py
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  conferir:
+    if: github.event_name != 'schedule' || vars.COLETAS_ATIVAS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Testar o limite sem rede
+        run: python3 -B -m unittest discover -s .github/scripts -p test_monitorar_coletas.py
+      - name: Conferir a última execução diária das duas Casas
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --workflow coleta.yml --event schedule --status success \
+            --limit 1 --json createdAt,url | python3 .github/scripts/monitorar_coletas.py
