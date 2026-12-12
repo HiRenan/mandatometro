@@ -6,15 +6,15 @@ O Mandatômetro ensina como funciona a política brasileira a partir do que o Co
 
 > Projeto da trilha **Acesso à educação** do [Hack Brasil 2026](https://hackbrasil.com).
 >
-> [Abrir a demonstração](https://mandatometro.com.br) · [Experimentar o Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes) · [Ler uma edição do jornal](https://mandatometro.com.br/edicoes/2)
+> [Acessar o Mandatômetro](https://mandatometro.com.br/) · [Experimentar o Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes) · [Ler uma edição do jornal](https://mandatometro.com.br/edicoes/2)
 
-[![Testes da versão publicada](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml?query=branch%3Amain) [![Conferência da demo](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml?query=branch%3Amain)
+[![Testes da versão publicada](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/ci.yml?query=branch%3Amain) [![Conferência do site](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml/badge.svg?branch=main)](https://github.com/HiRenan/mandatometro/actions/workflows/conferir-site.yml?query=branch%3Amain)
 
 [Roteiro da demonstração](#roteiro-da-demonstração) · [Funcionalidades](#o-que-ele-faz) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Time](#time)
 
 ## Roteiro da demonstração
 
-1. No [simulador do Senado](https://mandatometro.com.br/#simulador), mude de 48 para 49 votos a favor. Veja por que muda o resultado da PEC e confira a [explicação do Senado](https://www12.senado.leg.br/jovemsenador/home/paginas/como-sao-feitas-as-leis). Abaixo, avance pelos cinco passos de um projeto de lei.
+1. No [simulador de votação no Senado](https://mandatometro.com.br/#simulador), mude de 48 para 49 votos a favor em um exemplo fictício. Veja por que muda o resultado da PEC e confira a [explicação do Senado](https://www12.senado.leg.br/jovemsenador/home/paginas/como-sao-feitas-as-leis). Abaixo, avance pelos cinco passos de um projeto de lei.
 2. Na [trilha do processo legislativo](https://mandatometro.com.br/trilhas/processo-legislativo), leia [O projeto passa pelas comissões](https://mandatometro.com.br/trilhas/processo-legislativo/o-projeto-passa-pelas-comissoes) e responda ao [quiz](https://mandatometro.com.br/trilhas/processo-legislativo/quiz) para conferir a explicação de cada resposta.
 3. No [Jogo das Comissões](https://mandatometro.com.br/jogos/comissoes), decida o próximo passo do projeto sobre celulares nas escolas e compare sua escolha com o que aconteceu no Congresso.
 4. Na [ficha de Ana Paula Lima](https://mandatometro.com.br/parlamentares/362-ana-paula-lima), confira os votos, veja em **Com o partido** quantas vezes ela acompanhou a maioria da bancada e compare o patrimônio declarado ao TSE entre eleições.
@@ -46,15 +46,15 @@ Na trilha **Acesso à educação**, o Mandatômetro se propõe a ensinar como o 
 - **[Busca](https://mandatometro.com.br).** Use a lupa do cabeçalho, Ctrl+K ou ⌘K para procurar nas trilhas, nos artigos e nas edições recentes. A busca aceita o começo das palavras com ou sem acento e roda no navegador.
 - **[Conta opcional](https://mandatometro.com.br/cadastro).** As trilhas, os jogos e a inscrição na newsletter são abertos. O navegador guarda os artigos lidos e a conta permite continuar em outro aparelho. [Meu perfil](https://mandatometro.com.br/perfil)
 - **Opinião de quem usa.** O formulário recebe comentários sobre o site e uma nota opcional, sem pedir nome ou e-mail. [Dê sua opinião](https://mandatometro.com.br/opiniao)
-- **[Painel da administradora](https://mandatometro.com.br/painel).** A administradora revisa os textos e as fontes antes de publicar a edição semanal. A página de números reúne dados agregados de visitas, contas, leituras, newsletter, piloto e coletas. Para quem não entrou, `/painel` responde HTTP 200 só com a moldura “Verificando sua sessão…”, e a API protege os dados do painel respondendo HTTP 404 a quem não é administradora. [Números do site](https://mandatometro.com.br/painel/numeros)
+- **[Painel da administradora](https://mandatometro.com.br/painel).** A administradora revisa os textos e as fontes antes de publicar a edição semanal. A página de números reúne dados agregados de visitas, contas, leituras, newsletter, aprendizado e coletas. Para quem não entrou, `/painel` responde HTTP 200 só com a moldura “Verificando sua sessão…”, e a API protege os dados do painel respondendo HTTP 404 a quem não é administradora. [Números do site](https://mandatometro.com.br/painel/numeros)
 
 O histórico das decisões de produto está nos ADRs. [MVP](docs/adr/0002-mvp.md) · [Conta opcional](docs/adr/0003-login-opcional.md)
 
-## Piloto
+## Como medimos o aprendizado
 
-A coleta terminou em **01/12/2026**. A [página do piloto](https://mandatometro.com.br/piloto) avisa do encerramento e oferece a trilha e o quiz final ([#369](https://github.com/HiRenan/mandatometro/issues/369)). O time ainda não publicou resultados.
+Na atividade [Antes da trilha](https://mandatometro.com.br/piloto), quem tem 18 anos ou mais pode responder a 12 perguntas sobre como nasce uma lei. Depois de ler os seis artigos, a pessoa responde às mesmas perguntas no quiz final. Também dá para [começar pelos artigos](https://mandatometro.com.br/trilhas/processo-legislativo) e fazer o quiz sem enviar resultados.
 
-No piloto, participantes de 18 anos ou mais respondiam às mesmas 12 perguntas antes e depois de ler a trilha do processo legislativo. Um código aleatório ligava as duas etapas no mesmo navegador. O relatório compara as médias de acertos antes e depois para os códigos com as duas etapas concluídas. [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
+A participação é contínua e opcional. Use o mesmo navegador nas duas etapas. Um código aleatório liga os totais de acertos, sem nome, e-mail ou conta. O relatório compara os resultados de quem completou as duas etapas. [Método e limites da medição](docs/medicao-do-piloto.md#relatório-para-o-time)
 
 ## Fontes
 
@@ -99,7 +99,7 @@ As coletas e a preparação da edição rodam pelo CLI do backend, fora dos pedi
 
 A agenda de sábado coleta a legislação federal pelo Senado e os destaques do Diário Oficial via Firecrawl, depois roda `edicao rascunho` com os dados já gravados. O código seleciona as votações por regras fixas. Com um modelo de linguagem configurado, a IA redige os itens elegíveis de votações e sugere a ordem dos atos do DOU. Em `/painel`, uma administradora confere as fontes, completa a redação dos atos e publica pela API. [Código do rascunho](apps/backend/src/mandatometro/ia/servico.py) · [Revisão](docs/newsletter.md#revisão-pelo-painel)
 
-A API registra inscrições, contas, progresso de leitura, contagens de visita e tentativas do piloto no PostgreSQL. O envio de domingo, quando a agenda está ativa, usa `edicao enviar` para mandar pelo Resend a edição publicada naquela semana. Os avisos de conta que ficam pendentes podem ser retomados pelo workflow de avisos. [Envio e leitura pública](docs/newsletter.md#newsletter-envio-e-leitura-pública) · [Cadastro de contas](#cadastro-de-contas)
+A API registra inscrições, contas, progresso de leitura, contagens de visita e resultados da atividade no PostgreSQL. O envio de domingo, quando a agenda está ativa, usa `edicao enviar` para mandar pelo Resend a edição publicada naquela semana. Os avisos de conta que ficam pendentes podem ser retomados pelo workflow de avisos. [Envio e leitura pública](docs/newsletter.md#newsletter-envio-e-leitura-pública) · [Cadastro de contas](#cadastro-de-contas)
 
 O workflow de migrations aplica `alembic upgrade head` no banco do ambiente escolhido. [Migrations na hospedagem](docs/hospedagem.md#como-as-tarefas-funcionam)
 
@@ -125,11 +125,11 @@ As rotas ficam em [`apps/web/src/routes/`](apps/web/src/routes/), o conteúdo em
 | [Conta](https://mandatometro.com.br/cadastro), [login](https://mandatometro.com.br/login) e [perfil](https://mandatometro.com.br/perfil) | [`cadastro/index.tsx`](apps/web/src/routes/cadastro/index.tsx), [`login.tsx`](apps/web/src/routes/login.tsx) e [`perfil.tsx`](apps/web/src/routes/perfil.tsx) | [`api/contas.py`](apps/backend/src/mandatometro/api/contas.py) cuida da conta, da sessão e do progresso de leitura. |
 | [Opinião](https://mandatometro.com.br/opiniao) | [`opiniao.tsx`](apps/web/src/routes/opiniao.tsx) | [`api/opinioes.py`](apps/backend/src/mandatometro/api/opinioes.py) recebe o comentário e a nota opcional. |
 | [Painel](https://mandatometro.com.br/painel), [números](https://mandatometro.com.br/painel/numeros) e [opiniões](https://mandatometro.com.br/painel/opinioes) | [`_autenticado/painel.tsx`](apps/web/src/routes/_autenticado/painel.tsx), [`_autenticado/painel_.numeros.tsx`](apps/web/src/routes/_autenticado/painel_.numeros.tsx) e [`_autenticado/painel_.opinioes.tsx`](apps/web/src/routes/_autenticado/painel_.opinioes.tsx) | [`api/painel.py`](apps/backend/src/mandatometro/api/painel.py) dá acesso à revisão da edição, aos [números do site](apps/backend/src/mandatometro/api/numeros.py) e às opiniões recebidas. |
-| [Piloto](https://mandatometro.com.br/piloto) | [`piloto.tsx`](apps/web/src/routes/piloto.tsx) | [`api/piloto.py`](apps/backend/src/mandatometro/api/piloto.py) informa a situação da coleta. As perguntas são as do [`conteudo/trilhas/processo-legislativo/quiz-final.md`](apps/web/conteudo/trilhas/processo-legislativo/quiz-final.md). |
+| [Antes da trilha](https://mandatometro.com.br/piloto) | [`piloto.tsx`](apps/web/src/routes/piloto.tsx) | [`api/piloto.py`](apps/backend/src/mandatometro/api/piloto.py) informa a situação da coleta. As perguntas são as do [`conteudo/trilhas/processo-legislativo/quiz-final.md`](apps/web/conteudo/trilhas/processo-legislativo/quiz-final.md). |
 
 ## Modelo de dados
 
-O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA e os atos do Diário Oficial. Também guarda as edições, as inscrições, as contas com o progresso das trilhas, as contagens de visita, as opiniões sobre o site e as tentativas do piloto. Um teste compara as tabelas, colunas e ligações do diagrama com os modelos do SQLAlchemy. [Modelos](apps/backend/src/mandatometro/db/modelos.py) · [Teste do diagrama](apps/backend/tests/test_diagrama.py)
+O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA e os atos do Diário Oficial. Também guarda as edições, as inscrições, as contas com o progresso das trilhas, as contagens de visita, as opiniões sobre o site e as resultados da atividade. Um teste compara as tabelas, colunas e ligações do diagrama com os modelos do SQLAlchemy. [Modelos](apps/backend/src/mandatometro/db/modelos.py) · [Teste do diagrama](apps/backend/tests/test_diagrama.py)
 
 - **Cada Casa tem os seus números:** parlamentar, proposição e votação se identificam pela Casa e pelo id que a Casa dá (`casa`, `id_externo`). Quando a mesma matéria aparece nas duas Casas, cada uma tem o seu registro. A numeração única de 2019 em diante permite relacioná-los por sigla, número e ano.
 - **Atos do Diário Oficial** se identificam por `origem` e `id_externo`. A seleção semanal usa a data de publicação.
@@ -139,7 +139,7 @@ O banco guarda os dados da Câmara, do Senado e do TSE, a série mensal do IPCA 
 - **O partido fica no voto,** porque muda dentro do mandato. Os totais das nominais se contam pelos votos. Nas secretas do Senado, a coleta guarda matéria, votação e resultado, sem votos individuais; o banco não guarda os totais nem a modalidade. Ausência de votos no banco não significa zero votos na sessão nem identifica, sozinha, uma votação secreta.
 - **Ausência sem motivo:** toda ausência reconhecida do Senado (`AP`, `LS`, `MIS`, `NCom`, `LAP` e `LP`, em `CODIGOS_DE_AUSENCIA`) entra como `nao_votou`, sem o código, para a licença saúde ficar igual às outras. O voto só guarda os códigos de voto e de presença da lista `CODIGOS_GRAVADOS`, e o banco recusa os demais. Um código ainda não classificado, como `NA`, entra como `outro`, sem o código, e o log não leva o código nem a pessoa: a coleta registra só a votação e quantos códigos desconhecidos vieram nela.
 - **Quem assina** deixa o e-mail, a data e o código do link de sair; a última edição aceita permite retomar um envio. Sair apaga a linha e esse marcador.
-- **Medição do piloto:** cada conclusão guarda apenas código aleatório, versão do quiz, etapa e total de acertos. Não tem ligação com conta ou newsletter; não guarda turma, data nem hora da tentativa.
+- **Medição do aprendizado.** Cada conclusão guarda apenas código aleatório, versão do quiz, etapa e total de acertos. Não tem ligação com conta ou newsletter; não guarda turma, data nem hora da tentativa.
 - **Visitas** guardam a contagem por página pública e dia de Brasília. A cota do contador tem só o minuto e a quantidade, sem vínculo com quem visita.
 - **Opiniões** guardam a data, a nota opcional, as partes usadas e o texto, sem vínculo com uma conta. A cota separada tem só o minuto e a quantidade.
 
@@ -518,7 +518,7 @@ TEST_DATABASE_URL=postgresql+psycopg://mandatometro:SENHA_CODIFICADA@127.0.0.1:5
 
 Veja as [regras para os testes de banco](AGENTS.md#tests).
 
-**Medição do piloto.** [Contrato, relatório agregado e roteiro de encerramento](docs/medicao-do-piloto.md).
+**Medição do aprendizado.** [Contrato, relatório agregado e roteiro de encerramento](docs/medicao-do-piloto.md).
 
 ### Cadastro de contas
 

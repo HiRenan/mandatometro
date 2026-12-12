@@ -22,9 +22,9 @@ export const Route = createFileRoute("/piloto")({
 	head: () => ({
 		meta: [
 			...metaDaPagina({
-				titulo: "Piloto",
+				titulo: "Antes da trilha",
 				descricao:
-					"Consulte a situação do piloto e acesse a trilha e o quiz sobre como nasce uma lei.",
+					"Aprenda como uma ideia vira lei em seis artigos curtos e confira o que aprendeu nas 12 perguntas do quiz final.",
 			}),
 			{ name: "robots", content: "noindex" },
 		],
