@@ -6,6 +6,7 @@ import {
 	type AnyRoute,
 	createRootRoute,
 	createRouter,
+	notFound,
 	type RootRouteOptions,
 } from "@tanstack/react-router";
 import {
@@ -95,7 +96,10 @@ import { Route as RotaDaVotacao } from "@/routes/votacoes/$id";
 // O site com a API e sem ela, como nas prévias dos PRs: com o API_URL, ele tem
 // as edições e a inscrição na newsletter; sem, o cartaz das edições diz que elas
 // não aparecem neste endereço.
-const ambiente = vi.hoisted(() => ({ API_URL: "https://api.exemplo.test" }));
+const ambiente = vi.hoisted(() => ({
+	API_URL: "https://api.exemplo.test",
+	APP_BASE_URL: "https://site.exemplo.test",
+}));
 vi.mock("@/env", () => ({ ENV: ambiente }));
 
 /** O endereço da API de mentira, que o cliente gerado guarda ao carregar. */
@@ -255,8 +259,11 @@ function apiDeExemplo(pedido: Request) {
  * A rota raiz de verdade: o documento (o <html>, com o cabeçalho, o main e o
  * rodapé) e o layout em volta de todas as páginas, se o __root.tsx tiver um.
  */
-const { shellComponent: Documento, component: LayoutDaRaiz } =
-	RotaRaiz.options as RootRouteOptions;
+const {
+	shellComponent: Documento,
+	component: LayoutDaRaiz,
+	head,
+} = RotaRaiz.options as RootRouteOptions;
 
 /** O loader de uma página da trilha recebe o endereço dela. */
 type NaTrilha = { params: { trilha: string } };
@@ -299,6 +306,7 @@ type NaTrilha = { params: { trilha: string } };
  */
 function criarRouter() {
 	const raiz = createRootRoute({
+		head,
 		shellComponent: Documento,
 		component: LayoutDaRaiz,
 	});
@@ -325,9 +333,11 @@ function criarRouter() {
 			RotaInicial.update(naRaiz("/", () => inicio(trilhas))),
 			RotaDasTrilhas.update(naRaiz("/trilhas/", () => listarTrilhas(trilhas))),
 			RotaDaTrilha.update(
-				naRaiz("/trilhas/$trilha/", ({ params }: NaTrilha) =>
-					acharTrilha(trilhas, params.trilha),
-				),
+				naRaiz("/trilhas/$trilha/", ({ params }: NaTrilha) => {
+					const trilha = acharTrilha(trilhas, params.trilha);
+					if (!trilha) throw notFound();
+					return trilha;
+				}),
 			),
 			RotaDoArtigo.update(
 				naRaiz(
@@ -698,6 +708,69 @@ describe("a caixa da página", () => {
 		}
 	});
 
+	it("a inicial já traz os jogos e identifica o site no HTML sem JavaScript", async () => {
+		const { pagina } = await pedir("/");
+		expect(pagina.querySelector('main a[href="/jogos"]')?.textContent).toBe(
+			"Explorar os jogos",
+		);
+		const dados = JSON.parse(
+			pagina.querySelector('head script[type="application/ld+json"]')
+				?.textContent ?? "null",
+		);
+		expect(dados).toMatchObject({
+			"@context": "https://schema.org",
+			"@type": "WebSite",
+			name: "Mandatômetro",
+			inLanguage: "pt-BR",
+			url: "https://site.exemplo.test/",
+			description: pagina
+				.querySelector('meta[name="description"]')
+				?.getAttribute("content"),
+		});
+	});
+
+	it.each([
+		["/?utm_source=teste", "/"],
+		["/jogos/comissoes", "/jogos/comissoes"],
+		["/trilhas/processo-legislativo", "/trilhas/processo-legislativo"],
+		["/parlamentares?uf=SC&origem=teste", "/parlamentares?uf=SC"],
+		["/edicoes/7", "/edicoes/7"],
+		["/votacoes/139?uf=SC", "/votacoes/139"],
+	])(
+		"o endereço público de %s vem da configuração e só mantém filtros de conteúdo",
+		async (pedido, caminho) => {
+			const { pagina } = await pedir(pedido);
+			const endereco = ambiente.APP_BASE_URL + caminho;
+			expect(pagina.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+			expect(
+				pagina.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+			).toBe(endereco);
+			expect(
+				pagina
+					.querySelector('meta[property="og:url"]')
+					?.getAttribute("content"),
+			).toBe(endereco);
+		},
+	);
+
+	it.each([
+		"/login",
+		"/perfil",
+		"/cadastro/confirmar",
+		"/newsletter/sair",
+		"/piloto",
+		"/painel",
+		"/trilhas/inexistente",
+		"/nao-existe",
+	])("não publica em metadados o endereço de %s", async (caminho) => {
+		const { pagina } = await pedir(caminho);
+		expect(
+			pagina.querySelector(
+				'link[rel="canonical"],meta[property="og:url"],script[type="application/ld+json"]',
+			),
+		).toBeNull();
+	});
+
 	it.each(PAGINAS)(
 		"é o contêiner mais perto de cada título com teto em $nome",
 		async ({ caminho, status, api, semApi }) => {
@@ -706,6 +779,11 @@ describe("a caixa da página", () => {
 			const titulos = [...pagina.querySelectorAll(TITULOS_COM_TETO)];
 
 			expect(http).toBe(status);
+			if (status >= 400) {
+				expect(
+					pagina.querySelector('link[rel="canonical"],meta[property="og:url"]'),
+				).toBeNull();
+			}
 			expect(
 				titulos.length,
 				"A página precisa do nome no cabeçalho e no rodapé e de ao menos um título com o letra-com-teto",

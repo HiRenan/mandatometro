@@ -18,27 +18,73 @@ export function metaDaPagina({ titulo, descricao, tipo = "website" }: Pagina) {
 	];
 }
 
-const DESCRICAO_DA_INICIAL =
-	"Entenda a política brasileira, um passo de cada vez, em artigos curtos e em linguagem simples, com a fonte oficial em cada explicação.";
-
 export const LEMA_DO_SITE = "A política brasileira de perto.";
 
-/**
- * A página inicial: a aba mostra o nome e o lema do site; a prévia do link, a
- * frase da página.
- */
-export function metaDaInicial() {
+/** A busca, a prévia e os dados estruturados descrevem a mesma página. */
+export function metaDaInicial(enderecoDoSite: string, comApi: boolean) {
+	const titulo = "Mandatômetro · Educação política com trilhas e jogos";
+	const descricao = comApi
+		? "Aprenda como uma ideia vira lei em trilhas e jogos gratuitos. Confira os votos de deputados e senadores e leia o jornal semanal com fontes oficiais."
+		: "Aprenda como uma ideia vira lei com trilhas gratuitas e jogos sobre casos reais do Congresso. Com fontes oficiais, sem cadastro.";
 	return [
-		{ title: `Mandatômetro · ${LEMA_DO_SITE}` },
-		{ name: "description", content: DESCRICAO_DA_INICIAL },
-		{
-			property: "og:title",
-			content:
-				"Mandatômetro: entenda a política brasileira, um passo de cada vez",
-		},
-		{ property: "og:description", content: DESCRICAO_DA_INICIAL },
+		{ title: titulo },
+		{ name: "description", content: descricao },
+		{ property: "og:title", content: titulo },
+		{ property: "og:description", content: descricao },
 		{ property: "og:type", content: "website" },
+		{
+			"script:ld+json": {
+				"@context": "https://schema.org",
+				"@type": "WebSite",
+				name: "Mandatômetro",
+				url: new URL("/", enderecoDoSite).href,
+				inLanguage: "pt-BR",
+				description: descricao,
+				publisher: { "@type": "Organization", name: "Mandatômetro" },
+			},
+		},
 	];
+}
+
+/** O endereço público só leva os parâmetros que mudam o conteúdo da página. */
+export function enderecoCanonico(
+	enderecoDoSite: string,
+	paginas: readonly {
+		status: string;
+		_notFound?: boolean;
+		pathname: string;
+		search: Record<string, unknown>;
+	}[],
+) {
+	const pagina = paginas.at(-1);
+	if (!pagina || paginas.some((p) => p.status !== "success" || p._notFound)) {
+		return;
+	}
+	const caminho = pagina.pathname.replace(/\/$/, "") || "/";
+	if (
+		caminho !== "/" &&
+		!/^\/(trilhas|jogos|parlamentares|votacoes|edicoes)(\/|$)/.test(caminho)
+	) {
+		return;
+	}
+	const url = new URL(caminho, enderecoDoSite);
+	const { uf, pagina: numero } = pagina.search;
+	if (
+		caminho === "/parlamentares" &&
+		typeof uf === "string" &&
+		/^[A-Z]{2}$/.test(uf)
+	) {
+		url.searchParams.set("uf", uf);
+	}
+	if (
+		(caminho === "/edicoes" || caminho.startsWith("/parlamentares/")) &&
+		typeof numero === "number" &&
+		numero > 1 &&
+		Number.isSafeInteger(numero)
+	) {
+		url.searchParams.set("pagina", String(numero));
+	}
+	return url.href;
 }
 
 /**
