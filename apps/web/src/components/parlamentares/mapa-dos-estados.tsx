@@ -46,7 +46,9 @@ const REGRAS_DO_FOCO_NATIVO = `${ESTADOS.map(
  * fita da região, e o Tab anda pelas cinco regiões, cada uma numa lista com o
  * nome dela. Com o ponteiro ou o foco num estado, ele sobe sobre a sombra de
  * tinta, as outras regiões ficam em papel, e a linha embaixo do mapa diz o nome,
- * a região e os deputados. O estado aberto fica em tinta, com o aria-current.
+ * a região e os deputados. O estado aberto fica em tinta, com o aria-current. O
+ * link vai sem o exact: a marca depende só do ?uf, e não de outro parâmetro no
+ * endereço, porque a cópia da Vercel é a mesma com ele (lib/paginas-no-isr.ts).
  *
  * Os 27 estados ganham também um azulejo, que é atalho do ponteiro e fica fora
  * do leitor de tela e do Tab, porque o mapa já tem o link de cada um.
@@ -129,7 +131,6 @@ export function MapaDosEstados({
 										<Link
 											to="/parlamentares"
 											search={{ uf: estado.sigla }}
-											activeOptions={{ exact: true }}
 											aria-label={nomeDoLink(estado, quantos(estado))}
 											className="estado-no-mapa"
 											data-uf={estado.sigla}
@@ -216,7 +217,6 @@ export function MapaDosEstados({
 							key={estado.sigla}
 							to="/parlamentares"
 							search={{ uf: estado.sigla }}
-							activeOptions={{ exact: true }}
 							tabIndex={-1}
 							className={classes(
 								"atalho-do-estado",
@@ -275,7 +275,6 @@ function LinkDoEstado({
 		<Link
 			to="/parlamentares"
 			search={{ uf: estado.sigla }}
-			activeOptions={{ exact: true }}
 			className="estado-na-lista"
 		>
 			<span className="sigla">{estado.sigla}</span>{" "}

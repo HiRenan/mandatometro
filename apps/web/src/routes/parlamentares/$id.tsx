@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ParlamentarNaoEncontrado } from "@/components/nao-encontrado";
 import { PaginaDoParlamentar } from "@/components/pagina-do-parlamentar";
+import { cabecalhosDoIsr } from "@/lib/cache-das-paginas";
 import { paginaDaBusca } from "@/lib/edicoes";
 import { metaDaPagina, metaSemPagina } from "@/lib/meta";
 import {
@@ -8,6 +9,7 @@ import {
 	enderecoDoParlamentar,
 	estadoDaSigla,
 	type PaginaDoParlamentar as Pagina,
+	veioInteira,
 } from "@/lib/parlamentares";
 import { NOME_DA_CASA } from "@/lib/parlamentares/votos";
 
@@ -34,11 +36,16 @@ export const Route = createFileRoute("/parlamentares/$id")({
 					params: { id: certo },
 					search: deps.pagina > 1 ? { pagina: deps.pagina } : {},
 					statusCode: 301,
+					// O ISR também guarda o redirecionamento, que fica errado se a pessoa
+					// mudar de nome. Com a etiqueta, a CLI o atualiza junto com a página.
+					headers: cabecalhosDoIsr("parlamentares"),
 				});
 			}
 		}
 		return pagina;
 	},
+	headers: ({ loaderData: pagina }) =>
+		cabecalhosDoIsr("parlamentares", !pagina || veioInteira(pagina)),
 	head: ({ loaderData: pagina, match }) => ({
 		meta: pagina ? metaDoParlamentar(pagina) : metaSemPagina(match),
 	}),

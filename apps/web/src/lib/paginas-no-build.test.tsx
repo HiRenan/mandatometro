@@ -158,10 +158,25 @@ describe("nitroDaVercel", () => {
 		]);
 	});
 
+	// Sem a regra, o arquivo da inicial também sairia em /index.html, com HTTP 200.
+	// O router não conhece esse endereço, e a página viraria "Página não encontrada"
+	// no navegador.
+	it.each([
+		["na produção", naProducao],
+		["fora da produção", naPrevia],
+	])("%s, o /index.html vai para a função", (_, nitro) => {
+		const [, regra] = nitro.vercel.config.routes;
+
+		expect(regra).toEqual({ src: "^/index\\.html$", dest: "/__server" });
+		const doArquivo = new RegExp(regra.src);
+		expect(doArquivo.test("/index.html")).toBe(true);
+		expect(paginas.filter((pagina) => doArquivo.test(pagina))).toEqual([]);
+	});
+
 	// Com o continue, a busca da Vercel segue da regra para os arquivos e, sem
 	// arquivo, para a função.
 	it("fora da produção, cada página gerada pede para não ser indexada", () => {
-		expect(naPrevia.vercel.config.routes.slice(1)).toEqual(
+		expect(naPrevia.vercel.config.routes.slice(2)).toEqual(
 			paginas.map((pagina) => ({
 				src: `^${pagina}$`,
 				headers: { "X-Robots-Tag": "noindex" },
@@ -171,7 +186,40 @@ describe("nitroDaVercel", () => {
 	});
 
 	it("na produção, as páginas saem sem cabeçalho a mais", () => {
-		expect(naProducao.vercel.config.routes.slice(1)).toEqual([]);
+		expect(naProducao.vercel.config.routes.slice(2)).toEqual([]);
+	});
+
+	// O paginas-no-isr.test.ts confere para onde cada endereço vai. Aqui, só que as
+	// regras entram no build e não tiram do lugar as das páginas geradas.
+	it("com o endereço da API, as páginas com dados entram no ISR", () => {
+		const comApi = nitroDaVercel(
+			RAIZ_DO_SITE,
+			"preview",
+			"https://api.exemplo.test",
+		);
+
+		expect(Object.keys(comApi.routeRules)).toEqual([
+			"/parlamentares",
+			"/parlamentares/:id",
+			"/votacoes/:id",
+		]);
+		const { routes } = comApi.vercel.config;
+		const [barra, indice, ...noindex] = naPrevia.vercel.config.routes;
+		expect(routes.slice(0, 2)).toEqual([barra, indice]);
+		expect(routes.slice(-noindex.length)).toEqual(noindex);
+		const doIsr = routes.slice(2, -noindex.length);
+		expect(doIsr.map(({ src }) => src)).toContain("^/parlamentares$");
+		expect(
+			paginas.filter((pagina) =>
+				doIsr.some(({ src }) => new RegExp(src, "i").test(pagina)),
+			),
+		).toEqual([]);
+	});
+
+	// Na prévia de um PR, as páginas só dizem que não há dados neste endereço.
+	it("sem o endereço da API, nada entra no ISR", () => {
+		expect(naPrevia.routeRules).toEqual({});
+		expect(naProducao.routeRules).toEqual({});
 	});
 
 	// O CI não faz o build da Vercel: sem o arquivo, só o deploy descobriria. A

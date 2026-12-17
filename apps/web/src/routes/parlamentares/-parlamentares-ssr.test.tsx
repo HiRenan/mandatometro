@@ -29,7 +29,10 @@ import { Route as RotaDaLista } from "./index";
 // aqui, as funções do servidor (parlamentares.functions.ts) chamam direto a
 // leitura do servidor, como a função faz no site.
 
-const ambiente = vi.hoisted(() => ({ API_URL: "https://api.exemplo.test" }));
+const ambiente = vi.hoisted(() => ({
+	API_URL: "https://api.exemplo.test",
+	VERCEL_ENV: undefined as string | undefined,
+}));
 vi.mock("@/env", () => ({ ENV: ambiente }));
 vi.mock("@/lib/parlamentares/parlamentares.functions", async () => {
 	const servidor = await import("@/lib/parlamentares/parlamentares.server");
@@ -51,10 +54,12 @@ const CANONICO = "/parlamentares/81-agata-cedrolume";
 
 beforeEach(() => {
 	ambiente.API_URL = "https://api.exemplo.test";
+	ambiente.VERCEL_ENV = undefined;
 	vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -121,7 +126,7 @@ function criarRouter() {
 	});
 }
 
-/** Pede uma página ao servidor do roteador: o HTTP, o Location e o HTML. */
+/** Pede uma página ao servidor do roteador: o HTTP, os cabeçalhos e o HTML. */
 async function pedir(caminho: string) {
 	const resposta = await createRequestHandler({
 		createRouter: criarRouter,
@@ -130,6 +135,7 @@ async function pedir(caminho: string) {
 	return {
 		status: resposta.status,
 		location: resposta.headers.get("Location"),
+		cabecalhos: resposta.headers,
 		html: (await resposta.text()).replaceAll("<!-- -->", ""),
 	};
 }
@@ -787,4 +793,104 @@ describe("o HTML da lista com as fotos e o link do cabeçalho", () => {
 			]);
 		},
 	);
+});
+
+// Na Vercel, o ISR guarda estas páginas por 24 horas (lib/paginas-no-isr.ts). A
+// etiqueta deixa pedir a página nova antes disso, com a CLI.
+describe("a cópia das páginas dos parlamentares na Vercel", () => {
+	const ETIQUETA = "Vercel-Cache-Tag";
+
+	beforeEach(() => {
+		ambiente.VERCEL_ENV = "production";
+	});
+
+	it("leva a etiqueta na lista, na pessoa e no não encontrado, que o ISR também guarda", async () => {
+		apiDeExemplo();
+
+		for (const [caminho, esperado] of [
+			["/parlamentares", 200],
+			["/parlamentares?uf=SC", 200],
+			[CANONICO, 200],
+			["/parlamentares/abc", 404],
+		] as const) {
+			const { status, cabecalhos } = await pedir(caminho);
+
+			expect(status, caminho).toBe(esperado);
+			expect(cabecalhos.get(ETIQUETA), caminho).toBe("parlamentares");
+			expect(cabecalhos.get("Cache-Control"), caminho).toBeNull();
+			// O prazo é o do ISR: com este cabeçalho, seriam dois.
+			expect(cabecalhos.get("Vercel-CDN-Cache-Control"), caminho).toBeNull();
+		}
+	});
+
+	// Se a pessoa mudar de nome, os dois endereços podem ficar guardados, cada um
+	// levando ao outro. Com a etiqueta, o mesmo pedido da CLI desfaz o círculo.
+	it("leva a etiqueta no 301 do endereço sem o nome, e fora da Vercel nenhum cabeçalho a mais", async () => {
+		apiDeExemplo();
+		const cabecalhosDo301 = async () => {
+			const { status, cabecalhos } = await pedir("/parlamentares/81");
+			expect(status).toBe(301);
+			return Object.fromEntries(cabecalhos);
+		};
+
+		expect(await cabecalhosDo301()).toEqual({
+			location: CANONICO,
+			"vercel-cache-tag": "parlamentares",
+		});
+
+		ambiente.VERCEL_ENV = undefined;
+		expect(await cabecalhosDo301()).toEqual({ location: CANONICO });
+	});
+
+	it.each([
+		["o patrimônio", ({ pathname }: URL) => pathname.endsWith("/patrimonio")],
+		[
+			"a lista dos votos contra o partido",
+			({ searchParams }: URL) => searchParams.has("com_o_partido"),
+		],
+	])("pede para não guardar a página em que só %s falhou", async (_, falha) => {
+		const exemplo = apiDeExemplo();
+		vi.stubGlobal("fetch", async (pedido: Request) =>
+			falha(new URL(pedido.url))
+				? json(500, { detalhe: MENSAGEM_DA_FALHA })
+				: exemplo(pedido),
+		);
+
+		const { status, cabecalhos } = await pedir(CANONICO);
+
+		expect(status).toBe(200);
+		expect(cabecalhos.get("Cache-Control")).toBe("no-store");
+	});
+
+	// Quem chega com o ?fbclid de uma rede social recebe a cópia da página sem ele.
+	// O React não corrige um atributo na hidratação: se os dois HTML saíssem
+	// diferentes, a marca de um link ficaria presa na troca de página.
+	it.each([
+		"/parlamentares",
+		"/parlamentares?uf=SC",
+		CANONICO,
+		`${CANONICO}?pagina=2`,
+		"/parlamentares/abc",
+	])("um parâmetro a mais não muda o HTML de %s", async (endereco) => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		apiDeExemplo();
+		const marcas = async (caminho: string) =>
+			(await pedir(caminho)).html.split(/(?=<)/);
+
+		const aMais = `${endereco}${endereco.includes("?") ? "&" : "?"}fbclid=abc`;
+
+		expect(await marcas(aMais)).toEqual(await marcas(endereco));
+	});
+
+	it("fora da Vercel, as páginas saem como antes, mesmo sem uma parte", async () => {
+		ambiente.VERCEL_ENV = undefined;
+		apiDeExemplo(25, () => json(500, {}));
+
+		const { status, cabecalhos } = await pedir(CANONICO);
+
+		expect(status).toBe(200);
+		expect(Object.fromEntries(cabecalhos)).toEqual({
+			"content-type": "text/html; charset=UTF-8",
+		});
+	});
 });

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { NitroConfig, PrerenderRoute } from "nitro/types";
 import { lerConteudo } from "./conteudo/conferir.ts";
 import { cabecalhosDaPagina } from "./meta.ts";
+import { paginasNoIsr } from "./paginas-no-isr.ts";
 
 /**
  * Os endereços das páginas que só mostram o conteúdo do repositório, lidos do
@@ -88,12 +89,20 @@ export function conferirLista(
 
 /**
  * O que o Nitro faz a mais no build da Vercel: gera as páginas de conteúdo, que
- * passam a sair como arquivo, sem chamar a função.
+ * passam a sair como arquivo, sem chamar a função, e liga o ISR nas páginas com
+ * dados da API. Sem o endereço dela, como na prévia de um PR, não há o que
+ * guardar.
  */
-export function nitroDaVercel(raiz: string, ambiente: string | undefined) {
+export function nitroDaVercel(
+	raiz: string,
+	ambiente: string | undefined,
+	enderecoDaApi?: string,
+) {
 	const paginas = paginasDoConteudo(raiz);
 	const cabecalhos = cabecalhosDaPagina(ambiente);
+	const isr = enderecoDaApi ? paginasNoIsr() : { routeRules: {}, routes: [] };
 	return {
+		routeRules: isr.routeRules,
 		prerender: {
 			routes: paginas,
 			crawlLinks: false,
@@ -122,6 +131,10 @@ export function nitroDaVercel(raiz: string, ambiente: string | undefined) {
 					// A Vercel serviria o mesmo arquivo em /trilhas e em /trilhas/. A
 					// função do Nitro redireciona o segundo para o primeiro.
 					{ src: "^/.+/$", dest: "/__server" },
+					// E o arquivo da inicial também em /index.html, que não é uma página
+					// do site: a função responde 404.
+					{ src: "^/index\\.html$", dest: "/__server" },
+					...isr.routes,
 					...(cabecalhos
 						? paginas.map((pagina) => ({
 								src: `^${pagina}$`,

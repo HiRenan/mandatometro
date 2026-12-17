@@ -292,6 +292,7 @@ describe("cabeçalho", () => {
 	it.each([
 		["na lista sem estado, que é a página do link", "/parlamentares", "page"],
 		["na lista de um estado", "/parlamentares?uf=PR", null],
+		["num estado com ?fbclid", "/parlamentares?uf=PR&fbclid=abc", null],
 		["na página de uma pessoa", "/parlamentares/81-agata-cedrolume", null],
 		["na página de uma votação", "/votacoes/139", null],
 	])("o traço fica no Parlamentares %s", async (_, endereco, atual) => {
@@ -304,16 +305,22 @@ describe("cabeçalho", () => {
 		expect(marcados).toEqual(Array(3).fill(["Parlamentares", atual]));
 	});
 
-	// O HTML de /trilhas e o de /jogos saem prontos do build, iguais com qualquer
-	// parâmetro no endereço, como o ?fbclid das redes sociais, e o React não
-	// corrige um atributo na hidratação: o link tem que dar o mesmo resultado.
+	// O HTML de /trilhas e o de /jogos saem prontos do build, e o de /parlamentares
+	// vem da cópia da Vercel: é o mesmo com qualquer parâmetro no endereço, como o
+	// ?fbclid das redes sociais, e o React não corrige um atributo na hidratação. O
+	// link tem que dar o mesmo resultado.
 	it.each([
 		["/trilhas", "Trilhas"],
 		["/jogos", "Jogos"],
+		["/parlamentares", "Parlamentares"],
+		["/edicoes", "Edições"],
 	])(
 		"em %s, um parâmetro a mais no endereço não muda a página atual",
 		async (pagina, nome) => {
-			const cabecalho = await mostrar({ endereco: `${pagina}?fbclid=abc` });
+			const cabecalho = await mostrar({
+				comApi: true,
+				endereco: `${pagina}?fbclid=abc`,
+			});
 
 			expect(
 				within(cabecalho)

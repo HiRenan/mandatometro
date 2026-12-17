@@ -25,7 +25,10 @@ import { Route as RotaDaLista } from "./index";
 // como no site; o loader de cada rota chama direto a leitura do servidor, que,
 // no site, a função do servidor (edicoes.functions.ts) chama do mesmo jeito.
 
-const ambiente = vi.hoisted(() => ({ API_URL: "https://api.exemplo.test" }));
+const ambiente = vi.hoisted(() => ({
+	API_URL: "https://api.exemplo.test",
+	VERCEL_ENV: undefined as string | undefined,
+}));
 vi.mock("@/env", () => ({ ENV: ambiente }));
 
 /** O que uma falha da API pode trazer e não pode chegar ao navegador. */
@@ -38,6 +41,7 @@ const FONTE_DO_ATO = "https://www.in.gov.br/ato-ficticio";
 
 beforeEach(() => {
 	ambiente.API_URL = "https://api.exemplo.test";
+	ambiente.VERCEL_ENV = undefined;
 	vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -93,13 +97,17 @@ function linksDoCabecalho(html: string) {
 	return /<ul class="topo-links"[^>]*>(.*?)<\/ul>/s.exec(html)?.[1] ?? "";
 }
 
-/** Pede uma página ao servidor do roteador: o HTTP e o HTML. */
+/** Pede uma página ao servidor do roteador: o HTTP, os cabeçalhos e o HTML. */
 async function pedir(caminho: string) {
 	const resposta = await createRequestHandler({
 		createRouter: criarRouter,
 		request: new Request(`http://localhost${caminho}`),
 	})(defaultRenderHandler);
-	return { status: resposta.status, html: await resposta.text() };
+	return {
+		status: resposta.status,
+		cabecalhos: resposta.headers,
+		html: await resposta.text(),
+	};
 }
 
 function atoDeExemplo(ordem: number, titulo: string) {
@@ -340,5 +348,63 @@ describe("o HTML das páginas das edições", () => {
 		expect(html).toContain(
 			"As edições ainda não aparecem neste endereço do site.",
 		);
+	});
+});
+
+describe("o prazo das páginas das edições na CDN da Vercel", () => {
+	const PRAZO = "Vercel-CDN-Cache-Control";
+
+	beforeEach(() => {
+		ambiente.VERCEL_ENV = "production";
+	});
+
+	it("guarda a lista por 10 minutos e a edição por 1 hora, com a etiqueta", async () => {
+		api(() => json(200, listaDeExemplo(25)));
+		for (const caminho of ["/edicoes", "/edicoes?pagina=2"]) {
+			const { status, cabecalhos } = await pedir(caminho);
+
+			expect(status, caminho).toBe(200);
+			expect(cabecalhos.get(PRAZO), caminho).toBe("max-age=600");
+			expect(cabecalhos.get("Vercel-Cache-Tag"), caminho).toBe("edicoes");
+		}
+
+		api(() => json(200, edicaoDeExemplo()));
+		const { status, cabecalhos } = await pedir("/edicoes/7");
+
+		expect(status).toBe(200);
+		expect(cabecalhos.get(PRAZO)).toBe("max-age=3600");
+		expect(cabecalhos.get("Vercel-Cache-Tag")).toBe("edicoes");
+	});
+
+	// Quem clica no link do e-mail de domingo não pode receber o "não encontrado"
+	// guardado de alguém que abriu o endereço antes da publicação.
+	it("não guarda a edição que não existe nem a falha", async () => {
+		const casos: [string, number, () => Response][] = [
+			["/edicoes/7", 404, () => json(404, { erro: "edicao_nao_encontrada" })],
+			["/edicoes/abc", 404, () => json(200, edicaoDeExemplo())],
+			["/edicoes?pagina=9", 404, () => json(200, listaDeExemplo(3))],
+			["/edicoes/7", 500, () => json(503, { erro: "servico_indisponivel" })],
+			["/edicoes", 500, () => json(503, { erro: "servico_indisponivel" })],
+		];
+		for (const [caminho, esperado, resposta] of casos) {
+			api(resposta);
+
+			const { status, cabecalhos } = await pedir(caminho);
+
+			expect(status, caminho).toBe(esperado);
+			expect(cabecalhos.get(PRAZO), `${caminho}: ${esperado}`).toBeNull();
+		}
+	});
+
+	it("fora da Vercel, as páginas saem como antes", async () => {
+		ambiente.VERCEL_ENV = undefined;
+		api(() => json(200, listaDeExemplo(3)));
+
+		const { status, cabecalhos } = await pedir("/edicoes");
+
+		expect(status).toBe(200);
+		expect(Object.fromEntries(cabecalhos)).toEqual({
+			"content-type": "text/html; charset=UTF-8",
+		});
 	});
 });

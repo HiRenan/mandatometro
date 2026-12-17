@@ -19,6 +19,7 @@ LISTA = PARLAMENTARES + "?uf=SP"
 FICHA = SITE + "/parlamentares/891-agata-cedrolume"
 FICHA_NO_RESUMO = SITE + "/parlamentares/891"
 VOTACAO = SITE + "/votacoes/306"
+LEITURA_DO_BANCO = API + "/edicoes?limite=1"
 TITULO_INICIAL = "Entenda a política brasileira, um passo de cada vez."
 CORPO_INICIAL = f"<h1><span>{TITULO_INICIAL}</span></h1>"
 PILOTO_ENCERRADO_ANTIGO = (
@@ -52,7 +53,7 @@ PAGINAS = {
     FICHA: '<h2>Ficha</h2><a href="/votacoes/306?partido=PF">Ver a votação</a>',
     VOTACAO: "<h2>Placar</h2>",
     API + "/health": '{"status":"ok"}',
-    API + "/edicoes?limite=1": '{"edicoes":[],"total":0,"limite":1,"deslocamento":0}',
+    LEITURA_DO_BANCO: '{"edicoes":[],"total":0,"limite":1,"deslocamento":0}',
 }
 
 
@@ -196,6 +197,14 @@ class ConferenciaTest(unittest.TestCase):
                     f"- {nome} — `{endereco}` — HTTP 200 (texto esperado ausente)\n", resumo
                 )
 
+    def test_banco_fora_do_ar_falha_mesmo_com_todas_as_paginas_vindas_do_cache(self):
+        erro = (503, '{"erro":"servico_indisponivel"}', 0)
+        saida, resumo, enderecos = self.rodar(iter([erro, erro]), LEITURA_DO_BANCO)
+        self.assertEqual(saida, 1)
+        self.assertEqual(enderecos.count(LEITURA_DO_BANCO), 2)
+        self.assertIn("11 de 12 verificações passaram.", resumo)
+        self.assertIn(f"- Leitura de edições da API — `{LEITURA_DO_BANCO}` — HTTP 503\n", resumo)
+
     def test_lista_fora_do_ar_impede_descoberta_e_mantem_as_outras_leituras(self):
         saida, resumo, enderecos = self.rodar(iter([(404, CORPO_RESERVADO, 0)] * 2), LISTA)
         self.assertEqual(saida, 1)
@@ -207,7 +216,7 @@ class ConferenciaTest(unittest.TestCase):
         self.assertIn(f"- Votação — `{LISTA}` — sem consulta (lista indisponível)\n", resumo)
         self.assertNotIn(FICHA, enderecos)
         self.assertNotIn(VOTACAO, enderecos)
-        self.assertIn(API + "/edicoes?limite=1", enderecos)
+        self.assertIn(LEITURA_DO_BANCO, enderecos)
 
     def test_lista_200_sem_link_de_ficha_falha(self):
         saida, resumo, enderecos = self.rodar(iter([(200, "<h1>São Paulo</h1>", 0)] * 2), LISTA)
