@@ -184,8 +184,9 @@ function FocoNaPaginaNova() {
 }
 
 /**
- * Cada página vista avisa a API uma vez: a da primeira carga e cada página nova
- * do router. O painel e as telas da conta não contam (lib/visitas.ts).
+ * Cada página vista conta uma vez: a da primeira carga e cada página nova do
+ * router. As de uma visita seguem juntas para a API, quando a aba sai da frente.
+ * O painel e as telas da conta não contam (lib/visitas.ts).
  */
 function ContadorDeVisitas() {
 	const router = useRouter();

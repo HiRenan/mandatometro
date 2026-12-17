@@ -7,10 +7,9 @@ import {
 	createRouter,
 } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { acompanharVisitas, avisarVisita, caminhoQueConta } from "./visitas";
+import { acompanharVisitas, avisarVisitas, caminhoQueConta } from "./visitas";
 
-// O cliente da API lê o endereço dela ao ser importado. Aqui, a API é um
-// endereço de mentira, e o fetch, simulado. O API_URL muda por teste.
+// A API é um endereço de mentira, e o fetch, simulado. O API_URL muda por teste.
 const ambiente = vi.hoisted(() => ({
 	API_URL: "https://api.exemplo.test" as string | undefined,
 }));
@@ -21,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -31,8 +31,8 @@ function api(
 		new Response(null, { status: 204 }),
 ) {
 	const pedidos: Request[] = [];
-	const fetch = vi.fn(async (pedido: Request) => {
-		pedidos.push(pedido);
+	const fetch = vi.fn(async (endereco: string, opcoes: RequestInit) => {
+		pedidos.push(new Request(endereco, opcoes));
 		return responder();
 	});
 	vi.stubGlobal("fetch", fetch);
@@ -71,13 +71,28 @@ describe("o caminho que conta", () => {
 		expect(caminhoQueConta("/paineis")).toBe("/paineis");
 		expect(caminhoQueConta("/perfilado")).toBe("/perfilado");
 	});
+
+	it("um endereço que a API não aceita não conta", () => {
+		const maior = `/${"a".repeat(159)}`;
+		expect(caminhoQueConta(maior)).toBe(maior);
+		for (const caminho of [
+			`${maior}a`,
+			"/trilhas/política",
+			"/Trilhas",
+			'/trilhas/"',
+			"/trilhas/%25",
+			"",
+		]) {
+			expect(caminhoQueConta(caminho), caminho).toBeNull();
+		}
+	});
 });
 
-describe("o aviso da visita", () => {
-	it("manda o caminho à API, sem o cookie", async () => {
+describe("o aviso das visitas", () => {
+	it("manda as páginas num POST sem cookie e sem consulta prévia do CORS", async () => {
 		const { pedidos } = api();
 
-		await avisarVisita("/trilhas");
+		await avisarVisitas(["/", "/", "/trilhas"]);
 
 		expect(pedidos).toHaveLength(1);
 		const [pedido] = pedidos;
@@ -85,83 +100,78 @@ describe("o aviso da visita", () => {
 		expect(pedido.url).toBe("https://api.exemplo.test/visitas");
 		expect(pedido.credentials).toBe("omit");
 		expect(pedido.keepalive).toBe(true);
-		expect(await pedido.json()).toEqual({ caminho: "/trilhas" });
+		// Outro tipo ou outro cabeçalho faria o navegador mandar o OPTIONS antes.
+		expect([...pedido.headers]).toEqual([
+			["content-type", "text/plain;charset=UTF-8"],
+		]);
+		expect(await pedido.json()).toEqual({ caminhos: ["/", "/", "/trilhas"] });
 	});
 
-	it("avisa a visita quando o navegador não tem AbortSignal.timeout", async () => {
+	it("o pedido sai na hora, porque a página pode estar fechando", () => {
+		const { fetch } = api();
+
+		void avisarVisitas(["/"]);
+
+		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("sem o AbortSignal.timeout do navegador, desiste nos mesmos 10 segundos", async () => {
+		vi.useFakeTimers();
 		const timeout = AbortSignal.timeout;
 		Reflect.set(AbortSignal, "timeout", undefined);
 		try {
-			const { pedidos } = api();
-			await avisarVisita("/jogos");
-			expect(pedidos).toHaveLength(1);
-			expect(await pedidos[0].json()).toEqual({ caminho: "/jogos" });
+			// A API nunca responde: só o prazo termina o pedido.
+			const fetch = vi.fn(
+				(_endereco: string, { signal }: RequestInit) =>
+					new Promise((_resolver, recusar) => {
+						signal?.addEventListener("abort", () => recusar(signal.reason));
+					}),
+			);
+			vi.stubGlobal("fetch", fetch);
+			const terminou = vi.fn();
+
+			void avisarVisitas(["/jogos"]).then(terminou);
+			await vi.advanceTimersByTimeAsync(9_999);
+			expect(fetch).toHaveBeenCalledTimes(1);
+			expect(terminou).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(1);
+
+			expect(terminou).toHaveBeenCalledTimes(1);
 		} finally {
 			Reflect.set(AbortSignal, "timeout", timeout);
 		}
 	});
 
-	it("o painel e as telas da conta não avisam", async () => {
-		const { fetch } = api();
-
-		await avisarVisita("/painel/numeros");
-		await avisarVisita("/perfil");
-
-		expect(fetch).not.toHaveBeenCalled();
-	});
-
 	it("sem o API_URL, nada é pedido", async () => {
 		const { fetch } = api();
-		// O cliente já carregado, com um endereço: sem o API_URL, nem ele pede.
-		await avisarVisita("/trilhas");
 		ambiente.API_URL = "";
 
-		await avisarVisita("/votacoes");
-
-		expect(fetch).toHaveBeenCalledTimes(1);
-	});
-
-	it("com a rede caída, o aviso some sem erro e sem console", async () => {
-		const erro = vi.spyOn(console, "error").mockImplementation(() => {});
-		const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
-		api(() => Promise.reject(new TypeError("Failed to fetch")));
-
-		await expect(avisarVisita("/trilhas")).resolves.toBeUndefined();
-
-		expect(erro).not.toHaveBeenCalled();
-		expect(aviso).not.toHaveBeenCalled();
-	});
-
-	it("se o código do aviso não carrega, o aviso some sem erro e sem console", async () => {
-		// O cliente da API chega num pedaço à parte, que pode falhar ao carregar.
-		const erro = vi.spyOn(console, "error").mockImplementation(() => {});
-		const { fetch } = api();
-		vi.resetModules();
-		vi.doMock("@/client", () => {
-			throw new Error("Failed to fetch dynamically imported module");
-		});
-
-		try {
-			await expect(avisarVisita("/trilhas")).resolves.toBeUndefined();
-		} finally {
-			vi.doUnmock("@/client");
-		}
+		await avisarVisitas(["/votacoes"]);
 
 		expect(fetch).not.toHaveBeenCalled();
-		expect(erro).not.toHaveBeenCalled();
 	});
 
-	it("com a API fora do ar, o aviso some sem erro", async () => {
-		const erro = vi.spyOn(console, "error").mockImplementation(() => {});
-		api(async () => new Response(null, { status: 503 }));
+	it.each([
+		["a rede caída", () => Promise.reject(new TypeError("Failed to fetch"))],
+		["a API fora do ar", async () => new Response(null, { status: 503 })],
+		["a cota cheia", async () => new Response(null, { status: 429 })],
+	])(
+		"com %s, o aviso some sem erro, sem console e sem outra tentativa",
+		async (_caso, responder) => {
+			const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+			const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+			const { fetch } = api(responder);
 
-		await expect(avisarVisita("/trilhas")).resolves.toBeUndefined();
+			await expect(avisarVisitas(["/trilhas"])).resolves.toBeUndefined();
 
-		expect(erro).not.toHaveBeenCalled();
-	});
+			expect(fetch).toHaveBeenCalledTimes(1);
+			expect(erro).not.toHaveBeenCalled();
+			expect(aviso).not.toHaveBeenCalled();
+		},
+	);
 });
 
-describe("as visitas na troca de página", () => {
+describe("as páginas de uma visita", () => {
 	/** Um site pequeno, com o router de verdade, num histórico de memória. */
 	async function site(comeco: string) {
 		const raiz = createRootRoute();
@@ -176,15 +186,117 @@ describe("as visitas na troca de página", () => {
 		return router;
 	}
 
-	it("conta a primeira página uma vez e cada página nova uma vez", async () => {
-		const router = await site("/");
+	/** A aba sai da frente da pessoa ou volta para ela. */
+	function aba(estado: DocumentVisibilityState) {
+		vi.spyOn(document, "visibilityState", "get").mockReturnValue(estado);
+		document.dispatchEvent(new Event("visibilitychange"));
+	}
+
+	it("seguem juntas, só quando a aba sai da frente", async () => {
+		const router = await site("/votacoes/139");
 		const avisar = vi.fn();
 
 		const parar = acompanharVisitas(router, avisar);
 		await router.navigate({ to: "/trilhas" });
-		await router.navigate({ to: "/votacoes/$id", params: { id: "139" } });
+		await router.navigate({ to: "/" });
+		await router.navigate({ to: "/trilhas" });
+		expect(avisar).not.toHaveBeenCalled();
+		aba("hidden");
 
-		expect(avisar.mock.calls).toEqual([["/"], ["/trilhas"], ["/votacoes/139"]]);
+		// Em ordem alfabética, para não revelar a ordem da visita. A repetida fica.
+		expect(avisar.mock.calls).toEqual([
+			[["/", "/trilhas", "/trilhas", "/votacoes/139"]],
+		]);
+		parar();
+	});
+
+	it("voltar para a aba não soma nem reenvia", async () => {
+		const router = await site("/");
+		const avisar = vi.fn();
+
+		const parar = acompanharVisitas(router, avisar);
+		aba("hidden");
+		aba("visible");
+		aba("hidden");
+		aba("visible");
+		expect(avisar.mock.calls).toEqual([[["/"]]]);
+		await router.navigate({ to: "/trilhas" });
+		aba("visible");
+		expect(avisar).toHaveBeenCalledTimes(1);
+		aba("hidden");
+
+		expect(avisar.mock.calls).toEqual([[["/"]], [["/trilhas"]]]);
+		parar();
+	});
+
+	it("o pagehide avisa quando o visibilitychange não vem, e só uma vez", async () => {
+		const router = await site("/");
+		const avisar = vi.fn();
+
+		const parar = acompanharVisitas(router, avisar);
+		window.dispatchEvent(new Event("pagehide"));
+		expect(avisar.mock.calls).toEqual([[["/"]]]);
+		aba("hidden");
+		expect(avisar).toHaveBeenCalledTimes(1);
+		aba("visible");
+		await router.navigate({ to: "/trilhas" });
+		aba("hidden");
+		window.dispatchEvent(new Event("pagehide"));
+
+		expect(avisar.mock.calls).toEqual([[["/"]], [["/trilhas"]]]);
+		parar();
+	});
+
+	it("na décima página, o aviso sai na hora e começa outra lista", async () => {
+		const { pedidos } = api();
+		// Os endereços mais longos que contam: o corpo ainda cabe no que a API lê.
+		const ids = ["a", "b"].map((letra) => letra.repeat(150));
+		const router = await site(`/votacoes/${ids[0]}`);
+
+		const parar = acompanharVisitas(router);
+		for (let pagina = 2; pagina <= 9; pagina++) {
+			await router.navigate({
+				to: "/votacoes/$id",
+				params: { id: ids[(pagina + 1) % 2] },
+			});
+		}
+		expect(pedidos).toHaveLength(0);
+		await router.navigate({
+			to: "/votacoes/$id",
+			params: { id: ids[1] },
+		});
+		expect(pedidos).toHaveLength(1);
+		await router.navigate({ to: "/" });
+		expect(pedidos).toHaveLength(1);
+		aba("hidden");
+
+		const corpos = await Promise.all(pedidos.map((pedido) => pedido.text()));
+		expect(corpos.map((corpo) => JSON.parse(corpo).caminhos)).toEqual([
+			[
+				...Array(5).fill(`/votacoes/${ids[0]}`),
+				...Array(5).fill(`/votacoes/${ids[1]}`),
+			],
+			["/"],
+		]);
+		expect(new TextEncoder().encode(corpos[0]).length).toBeLessThanOrEqual(
+			2048,
+		);
+		parar();
+	});
+
+	it("o painel não entra na lista e, sozinho, não avisa", async () => {
+		const router = await site("/painel");
+		const avisar = vi.fn();
+
+		const parar = acompanharVisitas(router, avisar);
+		aba("hidden");
+		expect(avisar).not.toHaveBeenCalled();
+		aba("visible");
+		await router.navigate({ to: "/" });
+		await router.navigate({ to: "/painel" });
+		aba("hidden");
+
+		expect(avisar.mock.calls).toEqual([[["/"]]]);
 		parar();
 	});
 
@@ -195,12 +307,13 @@ describe("as visitas na troca de página", () => {
 		const parar = acompanharVisitas(router, avisar);
 		await router.navigate({ to: ".", search: { uf: "SC" } });
 		await router.navigate({ to: ".", hash: "votos" });
+		aba("hidden");
 
-		expect(avisar.mock.calls).toEqual([["/votacoes/139"]]);
+		expect(avisar.mock.calls).toEqual([[["/votacoes/139"]]]);
 		parar();
 	});
 
-	it("ligar de novo no mesmo router não conta a primeira página outra vez", async () => {
+	it("ligar de novo no mesmo router não conta a primeira página outra vez nem perde a lista", async () => {
 		// No dev, o React em modo estrito monta o efeito, desmonta e monta de novo.
 		const router = await site("/");
 		const avisar = vi.fn();
@@ -208,19 +321,40 @@ describe("as visitas na troca de página", () => {
 		acompanharVisitas(router, avisar)();
 		const parar = acompanharVisitas(router, avisar);
 		await router.navigate({ to: "/trilhas" });
+		aba("hidden");
 
-		expect(avisar.mock.calls).toEqual([["/"], ["/trilhas"]]);
+		expect(avisar.mock.calls).toEqual([[["/", "/trilhas"]]]);
 		parar();
 	});
 
-	it("depois de parar, nada mais conta", async () => {
+	it("depois de parar, nada mais conta nem avisa", async () => {
 		const router = await site("/");
 		const avisar = vi.fn();
 
 		const parar = acompanharVisitas(router, avisar);
-		parar();
+		aba("hidden");
+		aba("visible");
 		await router.navigate({ to: "/trilhas" });
+		parar();
+		await router.navigate({ to: "/" });
+		aba("hidden");
+		window.dispatchEvent(new Event("pagehide"));
 
-		expect(avisar.mock.calls).toEqual([["/"]]);
+		expect(avisar.mock.calls).toEqual([[["/"]]]);
+	});
+
+	it("a lista fica só na memória da página", async () => {
+		const { pedidos } = api();
+		const guardar = vi.spyOn(Storage.prototype, "setItem");
+		const router = await site("/");
+
+		const parar = acompanharVisitas(router);
+		await router.navigate({ to: "/trilhas" });
+		aba("hidden");
+
+		expect(pedidos).toHaveLength(1);
+		expect(guardar).not.toHaveBeenCalled();
+		expect(document.cookie).toBe("");
+		parar();
 	});
 });
