@@ -646,5 +646,7 @@ def test_dicionario_descreve_o_envio_de_visitas_pela_integracao_do_site():
         paragrafo for paragrafo in paragrafos if paragrafo.startswith("`POST /visitas`")
     )
     assert "#298" in integracao
+    assert "#409" in integracao
+    assert "`text/plain`" in integracao
     assert "`pathname`" in integracao
     assert '`credentials: "omit"`' in integracao
