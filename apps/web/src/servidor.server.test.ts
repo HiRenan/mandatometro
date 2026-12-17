@@ -138,8 +138,8 @@ it.each([
 	expect(start.mock.calls[0][0]).toBe(pedido);
 });
 
-// O ISR da Vercel guarda a página com 200, 404 ou redirecionamento e não lê os
-// cabeçalhos dela (lib/cache-das-paginas.ts).
+// O ISR da Vercel guarda a página pelo status: com 200, 404 ou redirecionamento,
+// e não com 5xx (lib/cache-das-paginas.ts).
 describe("a página que o ISR guarda", () => {
 	const FICHA = "https://example.com/parlamentares/81-agata-cedrolume";
 

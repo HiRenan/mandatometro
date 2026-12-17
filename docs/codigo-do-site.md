@@ -125,7 +125,7 @@ Quando o GET de uma server function traz JSON no parâmetro `payload`, a mesma e
 
 ### Respostas guardadas na borda
 
-Numa navegação dentro do site, a Vercel guarda na borda as leituras do conteúdo, dos jogos e do índice da busca até a próxima publicação. Elas devolvem os dados pelo `guardarNaBorda`, do [`cache-da-borda.server.ts`](../apps/web/src/lib/cache-da-borda.server.ts), que põe o `Vercel-CDN-Cache-Control` e o `Vary`. O segundo argumento é o prazo em segundos, para uma leitura que envelhece. O prazo é o máximo: a região da Vercel pode descartar antes uma resposta pouco pedida, e a função responde de novo.
+Numa navegação dentro do site, a Vercel guarda na borda as leituras do conteúdo, dos jogos e do índice da busca até a próxima publicação. Elas devolvem os dados pelo `guardarNaBorda`, do [`cache-da-borda.server.ts`](../apps/web/src/lib/cache-da-borda.server.ts), que põe o `Vercel-CDN-Cache-Control` e o `Vary`. O segundo argumento é o prazo em segundos, para uma leitura que envelhece: as edições, os parlamentares e as votações ficam 10 minutos, e o índice das edições da busca, 5. O prazo é o máximo: a região da Vercel pode descartar antes uma resposta pouco pedida, e a função responde de novo.
 
 - **No `return`, depois de tudo o que pode falhar:** o Start responde HTTP 200 também quando a função falha ou não encontra a página, com o erro dentro do JSON. Com o cabeçalho posto antes da falha, a Vercel guardaria o erro para todo mundo.
 - **Só uma leitura igual para todo mundo:** o que depende da conta ou de um cookie fica fora.
@@ -164,6 +164,19 @@ Na Vercel, o build gera o HTML das páginas que só mostram o conteúdo do repos
 - **O cabeçalho da página entra por uma regra de rota:** o arquivo não passa pelos `headers` do `__root.tsx`. O `cabecalhosDaPagina` (`lib/meta.ts`) alimenta os dois, e o `noindex` de fora da produção vale igual no arquivo e na função.
 - **A barra no fim do endereço:** sem o `trailingSlash` na configuração, a Vercel serve o mesmo arquivo em `/trilhas` e em `/trilhas/`. Uma regra manda o endereço com a barra para a função do Nitro (`/__server`), e o router redireciona para o endereço sem ela, com o 307.
 - **Um arquivo para qualquer parâmetro:** o `?fbclid` e o `?utm_source` recebem o mesmo HTML, e o React não corrige na hidratação um atributo que saiu diferente. O que uma destas páginas desenha não pode depender da busca do endereço. Por isso, no cabeçalho, os links Trilhas e Jogos ignoram a busca (`includeSearch`): antes, o HTML de `/trilhas?fbclid=…` marcava a página atual de um jeito no build e de outro no navegador.
+
+## Páginas com dados guardadas pela Vercel
+
+A lista dos parlamentares, a página de cada um e a da votação ficam 24 horas no ISR da Vercel. As edições ficam menos tempo, na CDN. Os prazos e a atualização antes da hora estão em [O que a Vercel guarda](hospedagem.md#o-que-a-vercel-guarda-e-por-quanto-tempo). As regras do ISR ficam no [`paginas-no-isr.ts`](../apps/web/src/lib/paginas-no-isr.ts), que o `nitroDaVercel` liga quando o build tem o `API_URL`. Cada rota pede a etiqueta ou o prazo nos `headers`, pelo [`cache-das-paginas.ts`](../apps/web/src/lib/cache-das-paginas.ts).
+
+- **O HTML guardado é o mesmo para todo mundo:** nele, nada pode depender da conta, de um cookie ou do navegador de quem abriu a página.
+- **Um parâmetro novo no endereço entra na `PAGINAS`, com os valores aceitos:** a Vercel tira do endereço o que o ISR não conhece. Sem isso, o filtro funcionaria no `pnpm dev` e, no ar, mostraria a página sem filtro. Um teste compara a lista com o que a rota lê.
+- **O valor fora da lista vai direto para a função:** `?uf=ZZ` e `/votacoes/abc` respondem como antes, sem criar cópia. O partido novo também funciona, só que sem cópia, até a sigla entrar na lista.
+- **O ISR decide pelo status:** ele guarda a página com 200, 404 ou redirecionamento, e nunca a que falhou (5xx). A página que abriu sem uma parte passa `false` no segundo argumento do `cabecalhosDoIsr` e sai com 503 e o mesmo HTML. Se houver uma cópia boa, quem visita continua a recebê-la.
+- **Na CDN, só a resposta com os dados leva o prazo:** a falha e o "não encontrado" saem sem ele.
+- **Só o GET entra no ISR:** a função responde ao HEAD sem corpo, e essa resposta guardada deixaria a página em branco.
+- **O endereço interno do Nitro:** a função do ISR recebe o pedido em `/votacoes/[id]-isr`, e o Nitro põe de volta o endereço da página. Se ele falhar, o 404 ficaria guardado no lugar dela. Por isso, a entrada do site responde 503 a esse endereço. Confira os dois pontos numa atualização do Nitro. [Issue no Nitro](https://github.com/nitrojs/nitro/issues/4446)
+- **A etiqueta vai pelo contexto da função:** o código lê direto o que o `addCacheTag` do `@vercel/functions` lê. O pacote inteiro gastaria de 60 a 110 ms de CPU a cada função que sobe.
 
 ## Testes do site
 

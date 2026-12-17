@@ -178,6 +178,7 @@ O ISR guarda a cópia pelo prazo inteiro. A CDN guarda uma por região e pode de
 - Depois das 24 horas, a primeira visita ainda recebe a versão anterior, e a nova fica pronta para a seguinte. A ficha e a votação mostram a data da coleta.
 - Quem abre uma ficha ou uma votação que ainda não existe deixa o "não encontrado" guardado por até 24 horas. O site só cria o link depois que o registro existe.
 - A edição publicada entra na lista em até 10 minutos.
+- Para quem navega dentro do site, o dado novo chega antes: em até 20 minutos, 10 da cópia da API e 10 da resposta da navegação.
 
 ### Atualizar antes do prazo
 
@@ -188,7 +189,11 @@ O ISR guarda a cópia pelo prazo inteiro. A CDN guarda uma por região e pode de
    vercel cache invalidate --tag parlamentares,votacoes
    ```
 
-3. Abra a página duas vezes e confira o `x-vercel-cache` com `curl -sI`. `STALE` é a versão anterior, com a nova a caminho. `HIT` é a cópia guardada, e `MISS`, a página montada na hora.
+3. Peça a página duas vezes e confira o `x-vercel-cache`. `STALE` é a versão anterior, com a nova a caminho. `HIT` é a cópia guardada, e `MISS`, a página montada na hora. O `curl -I` não serve aqui: ele manda um HEAD, que vai direto para a função.
+
+   ```bash
+   curl -s -o /dev/null -D - "https://mandatometro.com.br/parlamentares?uf=SP" | grep -i x-vercel-cache
+   ```
 
 Para trocar na hora uma edição corrigida, use `vercel cache dangerously-delete --tag edicoes`: o `invalidate` ainda entrega a versão anterior uma vez. Os dois comandos existem desde a CLI 48.0.0. A partir da 54.21.1, o `--project mandatometro` dispensa a pasta ligada. No painel, o mesmo pedido fica no projeto, em **CDN → Caches → Purge**, com **Cache Tag**. [Atualizar por etiqueta](https://vercel.com/docs/caching/cdn-cache/purge), [comandos](https://vercel.com/docs/cli/cache).
 

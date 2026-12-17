@@ -19,8 +19,8 @@ function semGuardar(resposta: Response): Response {
 }
 
 /**
- * Cumpre o que a página pede ao ISR nos cabeçalhos (cache-das-paginas.ts), que
- * ele não lê:
+ * Cumpre o que a página pede ao ISR nos cabeçalhos (cache-das-paginas.ts), porque
+ * ele decide pelo status:
  * - a etiqueta vai pelo contexto da função;
  * - a página que pede para não ser guardada sai com HTTP 503 e o mesmo HTML. O
  *   ISR guarda o 200 pelo dia inteiro. No 503, fica com a cópia boa que tiver e

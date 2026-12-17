@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { Route as RotaDoParlamentar } from "@/routes/parlamentares/$id";
+import { Route as RotaDosParlamentares } from "@/routes/parlamentares/index";
+import { Route as RotaDaVotacao } from "@/routes/votacoes/$id";
 import { paginasNoIsr } from "./paginas-no-isr";
 import { ESTADOS } from "./parlamentares/estados";
+
+vi.mock("@/env", () => ({ ENV: {} }));
 
 const { routeRules, routes } = paginasNoIsr();
 
@@ -196,4 +201,17 @@ it("guarda por um dia, passa o filtro à função e mostra a página de erro do 
 			exposeErrBody: true,
 		});
 	}
+});
+
+// A Vercel tira do endereço o parâmetro que o ISR não conhece, antes da função.
+// Um filtro novo fora da lista funcionaria no pnpm dev e, no ar, mostraria a
+// página sem filtro para todo mundo.
+it.each([
+	["/parlamentares", RotaDosParlamentares],
+	["/parlamentares/:id", RotaDoParlamentar],
+	["/votacoes/:id", RotaDaVotacao],
+])("o ISR conhece todo parâmetro que %s lê do endereço", (pagina, rota) => {
+	const ler = rota.options.validateSearch as (busca: object) => object;
+
+	expect(routeRules[pagina].isr.allowQuery).toEqual(Object.keys(ler({})));
 });
