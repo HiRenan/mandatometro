@@ -1,4 +1,5 @@
 import json
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
@@ -270,6 +271,19 @@ def test_lote_invalido_ou_acima_do_teto_nao_conta_e_nao_aparece(ambiente, caplog
     assert _visitas(banco) == []
     assert _cota(banco) == []
     assert [r for r in caplog.records if r.name.startswith("mandatometro")] == []
+
+
+def test_lote_contado_ou_recusado_pela_cota_nao_aparece_no_log(ambiente, caplog, capsys):
+    cliente, banco, _ = ambiente
+    caplog.set_level(logging.DEBUG)
+    _ocupar_cotas(banco, site=2998)
+    paginas = ("/jogos", "/trilhas")
+    _sem_corpo(_post_lote(cliente, *paginas), 204)
+    assert _visitas(banco) == [("2026-11-22", pagina, 1) for pagina in paginas]
+    _sem_corpo(_post_lote(cliente, *paginas), 429)
+    saida = capsys.readouterr()
+    log = caplog.text + saida.out + saida.err
+    assert [pagina for pagina in paginas if pagina in log] == []
 
 
 @pytest.mark.parametrize(
