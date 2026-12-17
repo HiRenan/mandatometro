@@ -10,16 +10,30 @@ vi.mock("@/env", () => ({ ENV: {} }));
 const { routeRules, routes } = paginasNoIsr();
 
 /**
- * Para onde a Vercel manda um endereço: a chave da cópia no ISR ou a função. É o
+ * Para onde a Vercel manda um pedido: a chave da cópia no ISR ou a função. É o
  * roteamento da Build Output API: as rotas do site vêm antes das que o Nitro
- * gera, o `has` pede todas as condições e o `missing`, nenhuma. A função de cada
- * página também atende no endereço dela. O Nitro testa a página mais funda antes,
- * e a chave só leva os parâmetros do allowQuery.
+ * gera, o `has` pede todas as condições e o `missing`, nenhuma. Cada condição
+ * olha um parâmetro do endereço ou um cabeçalho. A função de cada página também
+ * atende no endereço dela. O Nitro testa a página mais funda antes, e a chave só
+ * leva os parâmetros do allowQuery: nenhum cabeçalho entra nela.
  */
-function destino(endereco: string, metodo = "GET"): string {
+function destino(
+	endereco: string,
+	metodo = "GET",
+	cabecalhos: Record<string, string> = {},
+): string {
 	const { pathname, searchParams } = new URL(endereco, "https://example.com");
-	const tem = ({ key, value }: { key: string; value?: string }) => {
-		const recebido = searchParams.get(key);
+	const recebidos = { query: searchParams, header: new Headers(cabecalhos) };
+	const tem = ({
+		type,
+		key,
+		value,
+	}: {
+		type: "query" | "header";
+		key: string;
+		value?: string;
+	}) => {
+		const recebido = recebidos[type].get(key);
 		return (
 			recebido !== null &&
 			(value === undefined || new RegExp(`^${value}$`).test(recebido))
@@ -164,6 +178,17 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 	])("o endereço interno do Nitro, como em %s", (endereco) => {
 		expect(destino(endereco)).toBe("função");
 	});
+
+	// O Nitro procura a mesma escolha neste cabeçalho, e antes do endereço.
+	it.each(["/parlamentares?uf=SP", FICHA, "/votacoes/1946"])(
+		"o cabeçalho interno da Vercel num pedido de %s",
+		(endereco) => {
+			const outra = { "x-now-route-matches": "__isr_route=%2Fvotacoes%2F1" };
+
+			expect(destino(endereco)).toBe(endereco);
+			expect(destino(endereco, "GET", outra)).toBe("função");
+		},
+	);
 
 	it.each([
 		"/",

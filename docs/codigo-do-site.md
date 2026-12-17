@@ -182,6 +182,7 @@ A lista dos parlamentares, a página de cada um e a da votação ficam 24 horas 
 - **Na CDN, só a resposta com os dados leva o prazo:** a falha e o "não encontrado" saem sem ele.
 - **Só o GET entra no ISR:** a função responde ao HEAD sem corpo, e essa resposta guardada deixaria a página em branco.
 - **O endereço interno do Nitro:** a função do ISR recebe o pedido em `/votacoes/[id]-isr`, e o Nitro põe de volta o endereço da página. Se ele falhar, o 404 ficaria guardado no lugar dela. Por isso, a entrada do site responde 503 a esse endereço. Confira os dois pontos numa atualização do Nitro. [Issue no Nitro](https://github.com/nitrojs/nitro/issues/4446)
+- **Nenhum cabeçalho de quem visita entra na chave da cópia:** o que mudasse a página por um deles ficaria guardado para todo mundo. Era o caso do `x-now-route-matches`, em que o Nitro lê a página a montar: o pedido que chega com ele vai direto para a função. Ela lê mais dois, e nenhum troca a cópia: o `Accept` sem HTML dá 406, que o ISR não guarda, e o `User-Agent` de um robô recebe o mesmo HTML. Confira a lista numa atualização do Nitro ou do Start.
 - **A etiqueta vai pelo contexto da função:** o código lê direto o que o `addCacheTag` do `@vercel/functions` lê. O pacote inteiro gastaria de 60 a 110 ms de CPU a cada função que sobe.
 
 ## Testes do site

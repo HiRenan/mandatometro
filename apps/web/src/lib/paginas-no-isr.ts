@@ -32,7 +32,7 @@ const ID = "[1-9][0-9]{0,9}";
 /** Os endereços que entram no ISR, sem a primeira barra. */
 const NA_FORMA = `parlamentares(?:/${ID}(?:-[a-z0-9-]+)?)?|votacoes/${ID}`;
 
-type Condicao = { type: "query"; key: string; value?: string };
+type Condicao = { type: "query" | "header"; key: string; value?: string };
 
 /** Uma rota da Build Output API, com as condições que o tipo do Nitro não tem. */
 type Rota = {
@@ -60,7 +60,10 @@ const emQualquerCaixa = (nome: string) =>
  * - o HEAD, que volta sem corpo: guardado, deixaria a página em branco para todo
  *   mundo. A Vercel não documenta o que faz com ele;
  * - o endereço interno do Nitro, que escolhe a página a montar pelo __isr_route:
- *   vindo de fora, poderia guardar uma página no lugar de outra.
+ *   vindo de fora, poderia guardar uma página no lugar de outra;
+ * - o x-now-route-matches, o cabeçalho com que a Vercel passa essa mesma escolha.
+ *   O Nitro obedece a ele antes do endereço, e nenhum cabeçalho entra na chave da
+ *   cópia. A Vercel não documenta se apaga o que vem de fora.
  */
 export function paginasNoIsr() {
 	const paginas = Object.entries(PAGINAS);
@@ -77,6 +80,10 @@ export function paginasNoIsr() {
 	const comOParametroInterno: Rota = {
 		...nasPaginas,
 		has: [{ type: "query", key: "__isr_route" }],
+	};
+	const comOCabecalhoInterno: Rota = {
+		...nasPaginas,
+		has: [{ type: "header", key: "x-now-route-matches" }],
 	};
 	const foraDaLista = paginas.flatMap(([pagina, filtros]) =>
 		Object.entries(filtros).map(
@@ -104,6 +111,12 @@ export function paginasNoIsr() {
 				},
 			]),
 		),
-		routes: [foraDaForma, semSerGet, comOParametroInterno, ...foraDaLista],
+		routes: [
+			foraDaForma,
+			semSerGet,
+			comOParametroInterno,
+			comOCabecalhoInterno,
+			...foraDaLista,
+		],
 	};
 }
