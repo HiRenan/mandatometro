@@ -8,26 +8,23 @@ import { ESTADOS } from "./parlamentares/estados";
 vi.mock("@/env", () => ({ ENV: {} }));
 
 const { routeRules, routes } = paginasNoIsr();
+const [escritoDeOutroJeito, foraDaForma] = routes;
 
 /**
- * Para onde a Vercel manda um pedido: a chave da cópia no ISR ou a função. É o
- * roteamento da Build Output API: as rotas do site vêm antes das que o Nitro
- * gera, o `has` pede todas as condições e o `missing`, nenhuma. Cada condição
- * olha um parâmetro do endereço ou um cabeçalho. O Nitro testa a página mais funda
- * antes, e a chave só leva os parâmetros do allowQuery: nenhum cabeçalho entra nela.
- *
- * A função de cada página também atende no endereço dela. As rotas olham o caminho
- * como ele veio, e a Vercel acha um arquivo também com o caminho escrito com % ou
- * com a barra invertida. Aqui, ela acha a função do mesmo jeito.
+ * A primeira rota do site que pega um pedido, se alguma pegar. O `has` pede todas
+ * as condições e o `missing`, nenhuma. Cada condição olha um parâmetro do endereço
+ * ou um cabeçalho.
  */
-function destino(
+function rotaQuePega(
 	endereco: string,
 	metodo = "GET",
 	cabecalhos: Record<string, string> = {},
-): string {
+) {
 	const [pathname = "", busca] = endereco.split("?");
-	const searchParams = new URLSearchParams(busca);
-	const recebidos = { query: searchParams, header: new Headers(cabecalhos) };
+	const recebidos = {
+		query: new URLSearchParams(busca),
+		header: new Headers(cabecalhos),
+	};
 	const tem = ({
 		type,
 		key,
@@ -43,18 +40,38 @@ function destino(
 			(value === undefined || new RegExp(`^${value}$`).test(recebido))
 		);
 	};
-	for (const rota of routes) {
-		const { src, caseSensitive, methods, has = [], missing = [], dest } = rota;
-		if (
+	return routes.find(
+		({ src, caseSensitive, methods, has = [], missing = [] }) =>
 			new RegExp(src, caseSensitive ? "" : "i").test(pathname) &&
 			(methods?.includes(metodo) ?? true) &&
 			has.every(tem) &&
-			!missing.some(tem)
-		) {
-			expect(dest).toBe("/__server");
-			return "função";
-		}
+			!missing.some(tem),
+	);
+}
+
+/**
+ * Para onde a Vercel manda um pedido: a chave da cópia no ISR ou a função. É o
+ * roteamento da Build Output API: as rotas do site vêm antes das que o Nitro gera.
+ * O Nitro testa a página mais funda antes, e a chave só leva os parâmetros do
+ * allowQuery: nenhum cabeçalho entra nela.
+ *
+ * A função de cada página também atende no endereço dela. As rotas olham o caminho
+ * como ele veio, e a Vercel acha um arquivo também com o caminho escrito com % ou
+ * com a barra invertida. Aqui, ela acha a função do mesmo jeito, e também pelo
+ * caminho com . ou .., que nós não testamos.
+ */
+function destino(
+	endereco: string,
+	metodo = "GET",
+	cabecalhos: Record<string, string> = {},
+): string {
+	const rota = rotaQuePega(endereco, metodo, cabecalhos);
+	if (rota) {
+		expect(rota.dest).toBe("/__server");
+		return "função";
 	}
+	const [pathname = "", busca] = endereco.split("?");
+	const searchParams = new URLSearchParams(busca);
 	if (decodeURIComponent(pathname).endsWith("-isr")) {
 		return "a função do ISR, pelo endereço dela";
 	}
@@ -157,6 +174,17 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 		expect(destino(endereco)).toBe("função");
 	});
 
+	// No roteador daqui, o que nenhuma rota pega também vai para a função. Na Vercel, a
+	// regra do Nitro poderia pegar estes: ela não marca o fim do endereço, e a Vercel não
+	// documenta se o exige. Por isso, o teste confere qual rota pega.
+	it.each(["/parlamentaresx", "/parlamentares;x=1", "/votacoes.html"])(
+		"o endereço que só começa como uma página, como %s",
+		(endereco) => {
+			expect(destino(endereco)).toBe("função");
+			expect(rotaQuePega(endereco)).toBe(foraDaForma);
+		},
+	);
+
 	// O HEAD volta sem corpo. Guardada, a resposta dele deixaria a página em branco
 	// para todo mundo.
 	it.each(["HEAD", "POST", "OPTIONS"])(
@@ -197,6 +225,20 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 		},
 	);
 
+	// A Vercel não documenta o que faz com estes caminhos, e nós não testamos. Aqui
+	// também, o teste confere qual rota pega.
+	it.each([
+		"/./parlamentares-isr?__isr_route=/parlamentares",
+		"/x/../votacoes/[id]-isr?__isr_route=/votacoes/1946",
+		"/./parlamentares",
+		"/x/../votacoes/1946",
+		"/votacoes/1946/.",
+		"/parlamentares/..",
+	])("o caminho com . ou .., como %s", (endereco) => {
+		expect(destino(endereco)).toBe("função");
+		expect(rotaQuePega(endereco)).toBe(escritoDeOutroJeito);
+	});
+
 	it.each([
 		"/",
 		"/edicoes",
@@ -212,7 +254,13 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 	});
 
 	it("as rotas não tocam em nenhum endereço de fora das duas páginas", () => {
-		for (const endereco of ["/assets/index-abc.js", "/jogo/capa.webp", "/"]) {
+		for (const endereco of [
+			"/assets/index-abc.js",
+			"/jogo/capa.webp",
+			"/robots.txt",
+			"/.well-known/teste",
+			"/",
+		]) {
 			for (const { src } of routes) {
 				expect(endereco).not.toMatch(new RegExp(src, "i"));
 			}

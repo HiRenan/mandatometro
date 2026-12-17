@@ -56,7 +56,9 @@ const emQualquerCaixa = (nome: string) =>
  * - o endereço que criaria cópias sem fim: o valor fora da lista (?uf=ZZ) e o
  *   caminho fora da forma (/votacoes/abc). O "&" no caminho também fica de fora,
  *   porque poderia passar pelo filtro de outra página, e a maiúscula
- *   (/Parlamentares), que o Nitro não acha nas regras dele;
+ *   (/Parlamentares), que o Nitro não acha nas regras dele. O que só começa igual
+ *   (/parlamentaresx) também: a regra do Nitro não marca o fim do endereço, e a
+ *   Vercel não documenta se o exige;
  * - o HEAD, que volta sem corpo: guardado, deixaria a página em branco para todo
  *   mundo. A Vercel não documenta o que faz com ele;
  * - o endereço interno do Nitro, que escolhe a página a montar pelo __isr_route:
@@ -64,15 +66,20 @@ const emQualquerCaixa = (nome: string) =>
  * - o x-now-route-matches, o cabeçalho com que a Vercel passa essa mesma escolha.
  *   O Nitro obedece a ele antes do endereço, e nenhum cabeçalho entra na chave da
  *   cópia. A Vercel não documenta se apaga o que vem de fora;
- * - o caminho escrito de outro jeito, com % ou com a barra invertida. A Vercel
- *   compara as rotas com o caminho como ele veio, mas acha o arquivo assim mesmo:
+ * - o caminho escrito de outro jeito: com %, com a barra invertida ou com um trecho
+ *   que é só . ou .. (/./parlamentares-isr). A Vercel compara as rotas com o caminho
+ *   como ele veio, mas, com o % e com a barra invertida, acha o arquivo assim mesmo:
  *   /%70arlamentares-isr poderia chegar à função do ISR por fora das outras regras.
+ *   O que ela faz com o . e o .., ela não documenta, e nós não testamos.
  */
 export function paginasNoIsr() {
 	const paginas = Object.entries(PAGINAS);
-	const escritoDeOutroJeito: Rota = { src: "^/.*[%\\\\].*$", dest: FUNCAO };
+	const escritoDeOutroJeito: Rota = {
+		src: "^/(?:.*[%\\\\].*|(?:.*/)?\\.{1,2}(?:/.*)?)$",
+		dest: FUNCAO,
+	};
 	const foraDaForma: Rota = {
-		src: `^/(?!(?:${NA_FORMA})$)(?:${emQualquerCaixa("parlamentares")}|${emQualquerCaixa("votacoes")})(?:[-/].*)?$`,
+		src: `^/(?!(?:${NA_FORMA})$)(?:${emQualquerCaixa("parlamentares")}|${emQualquerCaixa("votacoes")}).*$`,
 		caseSensitive: true,
 		dest: FUNCAO,
 	};
