@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { Route as RotaDoParlamentar } from "@/routes/parlamentares/$id";
 import { Route as RotaDosParlamentares } from "@/routes/parlamentares/index";
@@ -265,6 +267,21 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 				expect(endereco).not.toMatch(new RegExp(src, "i"));
 			}
 		}
+	});
+
+	// O arquivo que uma rota pegasse abriria no pnpm dev e, na Vercel, responderia 404.
+	// O espaço e o acento viram % no endereço, e a rota do caminho com % os pegaria.
+	it("o nome de um arquivo de public/ não muda no endereço, e nenhuma rota o pega", () => {
+		const nomes = readdirSync(join(import.meta.dirname, "../../public"), {
+			encoding: "utf8",
+			recursive: true,
+		}).map((nome) => `/${nome.replaceAll("\\", "/")}`);
+		const noEndereco = (nome: string) =>
+			new URL(nome, "https://mandatometro.com.br").pathname;
+
+		expect(nomes).toContain("/robots.txt");
+		expect(nomes.filter((nome) => noEndereco(nome) !== nome)).toEqual([]);
+		expect(nomes.filter((nome) => rotaQuePega(nome))).toEqual([]);
 	});
 });
 
