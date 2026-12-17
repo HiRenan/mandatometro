@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import { paginasNoIsr } from "./paginas-no-isr";
+import { ESTADOS } from "./parlamentares/estados";
+
+const { routeRules, routes } = paginasNoIsr();
+
+/**
+ * Para onde a Vercel manda um endereço: a chave da cópia no ISR ou a função. É o
+ * roteamento da Build Output API: as rotas do site vêm antes das que o Nitro
+ * gera, o `has` pede todas as condições e o `missing`, nenhuma. O Nitro testa a
+ * página mais funda antes, e a chave só leva os parâmetros do allowQuery.
+ */
+function destino(endereco: string): string {
+	const { pathname, searchParams } = new URL(endereco, "https://example.com");
+	const tem = ({ key, value }: { key: string; value?: string }) => {
+		const recebido = searchParams.get(key);
+		return (
+			recebido !== null &&
+			(value === undefined || new RegExp(`^${value}$`).test(recebido))
+		);
+	};
+	for (const { src, caseSensitive, has = [], missing = [], dest } of routes) {
+		if (
+			new RegExp(src, caseSensitive ? "" : "i").test(pathname) &&
+			has.every(tem) &&
+			!missing.some(tem)
+		) {
+			expect(dest).toBe("/__server");
+			return "função";
+		}
+	}
+	const regras = Object.entries(routeRules).sort(
+		([a], [b]) => b.split("/").length - a.split("/").length,
+	);
+	for (const [pagina, { isr }] of regras) {
+		const src = `^${pagina.replace(/:\w+/g, "[^/]+")}$`;
+		if (new RegExp(src, "i").test(pathname)) {
+			const chave = new URLSearchParams(
+				isr.allowQuery.flatMap((nome) =>
+					searchParams.getAll(nome).map((valor) => [nome, valor]),
+				),
+			);
+			return chave.size > 0 ? `${pathname}?${chave}` : pathname;
+		}
+	}
+	return "função";
+}
+
+const FICHA = "/parlamentares/362-ana-inventada";
+
+describe("as páginas que o ISR guarda", () => {
+	it("cada estado, cada página de votos e cada filtro tem a sua cópia", () => {
+		for (const endereco of [
+			"/parlamentares",
+			"/parlamentares?uf=SP",
+			"/parlamentares?uf=RJ",
+			FICHA,
+			`${FICHA}?pagina=2`,
+			`${FICHA}?pagina=37`,
+			"/parlamentares/362",
+			"/votacoes/1946",
+			"/votacoes/1946?uf=SP",
+			"/votacoes/1946?partido=PT",
+			"/votacoes/1946?uf=SP&partido=PT",
+		]) {
+			expect(destino(endereco)).toBe(endereco);
+		}
+	});
+
+	it("aceita os 27 estados e as siglas como a Câmara e o Senado escrevem", () => {
+		for (const { sigla } of ESTADOS) {
+			expect(destino(`/parlamentares?uf=${sigla}`)).toContain(sigla);
+			expect(destino(`/votacoes/1?uf=${sigla}`)).toContain(sigla);
+		}
+		for (const sigla of ["PCdoB", "UNIÃO", "S/Partido", "sem-partido"]) {
+			const filtro = new URLSearchParams({ partido: sigla });
+			expect(destino(`/votacoes/1?${filtro}`)).toBe(`/votacoes/1?${filtro}`);
+		}
+	});
+
+	it("o parâmetro de rastreio usa a cópia da página, sem criar outra", () => {
+		expect(destino("/parlamentares?utm_source=x")).toBe("/parlamentares");
+		expect(destino("/parlamentares?fbclid=1&uf=SP")).toBe(
+			"/parlamentares?uf=SP",
+		);
+		expect(destino(`${FICHA}?utm_source=x&pagina=2`)).toBe(`${FICHA}?pagina=2`);
+		// O parâmetro de uma página não vale em outra.
+		expect(destino("/votacoes/1946?pagina=2")).toBe("/votacoes/1946");
+	});
+});
+
+// A função responde como antes, e o endereço inventado não ocupa o ISR.
+describe("o que vai direto para a função, sem cópia guardada", () => {
+	it.each([
+		"/parlamentares?uf=ZZ",
+		"/parlamentares?uf=sp",
+		"/parlamentares?uf=",
+		"/parlamentares?uf=SP%26partido%3DPT",
+		`${FICHA}?pagina=abc`,
+		`${FICHA}?pagina=1`,
+		`${FICHA}?pagina=02`,
+		`${FICHA}?pagina=100`,
+		"/votacoes/1946?uf=ZZ",
+		"/votacoes/1946?partido=qualquercoisa",
+		"/votacoes/1946?uf=SP&partido=qualquercoisa",
+		"/votacoes/1946?uf=ZZ&partido=PT",
+	])("o valor fora da lista, como em %s", (endereco) => {
+		expect(destino(endereco)).toBe("função");
+	});
+
+	// O "&" no caminho poderia entrar na chave como se fosse o filtro de outra
+	// página, e o Nitro só reconhece a página do ISR em minúsculas.
+	it.each([
+		`${FICHA}&pagina=2`,
+		"/votacoes/1946&uf=SP",
+		"/votacoes/1946%26uf=SP",
+		"/parlamentares/abc",
+		"/parlamentares/081-nome",
+		`${FICHA}/`,
+		"/parlamentares/",
+		"/votacoes",
+		"/votacoes/abc",
+		"/votacoes/1946-nome",
+		"/Parlamentares",
+		"/PARLAMENTARES/362-ana-inventada",
+		"/Votacoes/1946",
+	])("o endereço fora da forma, como %s", (endereco) => {
+		expect(destino(endereco)).toBe("função");
+	});
+
+	it.each([
+		"/",
+		"/edicoes",
+		"/edicoes/5",
+		"/edicoes?pagina=2",
+		"/perfil",
+		"/piloto",
+		"/_serverFn/abc?payload=%7B%7D",
+		"/parlamentares-novos",
+		"/trilhas/votacoes",
+	])("as outras páginas, como %s", (endereco) => {
+		expect(destino(endereco)).toBe("função");
+	});
+
+	it("as rotas não tocam em nenhum endereço de fora das duas páginas", () => {
+		for (const endereco of ["/assets/index-abc.js", "/jogo/capa.webp", "/"]) {
+			for (const { src } of routes) {
+				expect(endereco).not.toMatch(new RegExp(src, "i"));
+			}
+		}
+	});
+});
+
+it("guarda por um dia, passa o filtro à função e mostra a página de erro do site", () => {
+	expect(Object.keys(routeRules)).toEqual([
+		"/parlamentares",
+		"/parlamentares/:id",
+		"/votacoes/:id",
+	]);
+	for (const { isr } of Object.values(routeRules)) {
+		expect(isr).toMatchObject({
+			expiration: 86_400,
+			passQuery: true,
+			exposeErrBody: true,
+		});
+	}
+});

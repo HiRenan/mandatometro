@@ -5,6 +5,7 @@ import {
 	createStartHandler,
 	defaultStreamHandler,
 } from "@tanstack/react-start/server";
+import { entregarAoIsr } from "./lib/cache-das-paginas.server";
 
 const tratar = createStartHandler(defaultStreamHandler);
 const LIMITE_DO_CORPO = 24 * 1024;
@@ -88,7 +89,7 @@ export default createServerEntry<Register>({
 					return recusar("corpo_invalido");
 				}
 			}
-			return tratar(pedido, opcoes);
+			return entregarAoIsr(await tratar(pedido, opcoes));
 		}
 		if (
 			pedido.method !== "POST" ||

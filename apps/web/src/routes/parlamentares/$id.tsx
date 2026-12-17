@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ParlamentarNaoEncontrado } from "@/components/nao-encontrado";
 import { PaginaDoParlamentar } from "@/components/pagina-do-parlamentar";
+import { cabecalhosDoIsr } from "@/lib/cache-das-paginas";
 import { paginaDaBusca } from "@/lib/edicoes";
 import { metaDaPagina, metaSemPagina } from "@/lib/meta";
 import {
@@ -8,6 +9,7 @@ import {
 	enderecoDoParlamentar,
 	estadoDaSigla,
 	type PaginaDoParlamentar as Pagina,
+	veioInteira,
 } from "@/lib/parlamentares";
 import { NOME_DA_CASA } from "@/lib/parlamentares/votos";
 
@@ -39,6 +41,8 @@ export const Route = createFileRoute("/parlamentares/$id")({
 		}
 		return pagina;
 	},
+	headers: ({ loaderData: pagina }) =>
+		cabecalhosDoIsr("parlamentares", !pagina || veioInteira(pagina)),
 	head: ({ loaderData: pagina, match }) => ({
 		meta: pagina ? metaDoParlamentar(pagina) : metaSemPagina(match),
 	}),
