@@ -26,7 +26,10 @@ import { Route as RotaDaVotacao } from "./$id";
 // é o de verdade: aqui, a função do servidor (parlamentares.functions.ts) chama
 // direto a leitura do servidor, como a função faz no site.
 
-const ambiente = vi.hoisted(() => ({ API_URL: "https://api.exemplo.test" }));
+const ambiente = vi.hoisted(() => ({
+	API_URL: "https://api.exemplo.test",
+	VERCEL_ENV: undefined as string | undefined,
+}));
 vi.mock("@/env", () => ({ ENV: ambiente }));
 vi.mock("@/lib/parlamentares/parlamentares.functions", async () => {
 	const servidor = await import("@/lib/parlamentares/parlamentares.server");
@@ -47,10 +50,12 @@ const MENSAGEM_DA_FALHA =
 
 beforeEach(() => {
 	ambiente.API_URL = "https://api.exemplo.test";
+	ambiente.VERCEL_ENV = undefined;
 	vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -87,7 +92,7 @@ function criarRouter() {
 	});
 }
 
-/** Pede uma página ao servidor do roteador: o HTTP, o Location e o HTML. */
+/** Pede uma página ao servidor do roteador: o HTTP, os cabeçalhos e o HTML. */
 async function pedir(caminho: string) {
 	const resposta = await createRequestHandler({
 		createRouter: criarRouter,
@@ -96,6 +101,7 @@ async function pedir(caminho: string) {
 	return {
 		status: resposta.status,
 		location: resposta.headers.get("Location"),
+		cabecalhos: resposta.headers,
 		html: (await resposta.text()).replaceAll("<!-- -->", ""),
 	};
 }
@@ -443,4 +449,54 @@ describe("o corpo da página da votação na tela larga", () => {
 			expect(posicoes).toEqual([...posicoes].sort((a, b) => a - b));
 		},
 	);
+});
+
+// Na Vercel, o ISR guarda a página por 24 horas (lib/paginas-no-isr.ts), também
+// o "não encontrado". A etiqueta deixa pedir a página nova antes disso.
+describe("a cópia da página da votação na Vercel", () => {
+	it("leva a etiqueta na votação e no não encontrado", async () => {
+		ambiente.VERCEL_ENV = "production";
+		api(() => json(200, votacaoDeExemplo()));
+
+		for (const [caminho, esperado] of [
+			["/votacoes/139", 200],
+			["/votacoes/139?uf=SC&partido=PFT", 200],
+			["/votacoes/abc", 404],
+		] as const) {
+			const { status, cabecalhos } = await pedir(caminho);
+
+			expect(status, caminho).toBe(esperado);
+			expect(cabecalhos.get("Vercel-Cache-Tag"), caminho).toBe("votacoes");
+			expect(cabecalhos.get("Vercel-CDN-Cache-Control"), caminho).toBeNull();
+		}
+	});
+
+	// Quem chega com o ?fbclid de uma rede social recebe a cópia da página sem ele.
+	// O React não corrige um atributo na hidratação: se os dois HTML saíssem
+	// diferentes, a marca de um link ficaria presa na troca de página.
+	it.each([
+		"/votacoes/139",
+		"/votacoes/139?uf=SC",
+		"/votacoes/139?uf=SC&partido=PFT",
+		"/votacoes/abc",
+	])("um parâmetro a mais não muda o HTML de %s", async (endereco) => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		api(() => json(200, votacaoDeExemplo()));
+		const marcas = async (caminho: string) =>
+			(await pedir(caminho)).html.split(/(?=<)/);
+
+		const aMais = `${endereco}${endereco.includes("?") ? "&" : "?"}fbclid=abc`;
+
+		expect(await marcas(aMais)).toEqual(await marcas(endereco));
+	});
+
+	it("fora da Vercel, a página sai como antes", async () => {
+		api(() => json(200, votacaoDeExemplo()));
+
+		const { cabecalhos } = await pedir("/votacoes/139");
+
+		expect(Object.fromEntries(cabecalhos)).toEqual({
+			"content-type": "text/html; charset=UTF-8",
+		});
+	});
 });

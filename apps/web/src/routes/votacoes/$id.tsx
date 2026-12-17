@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ParlamentarNaoEncontrado } from "@/components/nao-encontrado";
 import { PaginaDaVotacao } from "@/components/pagina-da-votacao";
+import { cabecalhosDoIsr } from "@/lib/cache-das-paginas";
 import { formatarData } from "@/lib/formatar";
 import { metaDaPagina, metaSemPagina } from "@/lib/meta";
 import {
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/votacoes/$id")({
 	}),
 	loader: ({ params }) => buscarVotacao({ data: { id: params.id } }),
 	shouldReload: false,
+	headers: () => cabecalhosDoIsr("votacoes"),
 	head: ({ loaderData: pagina, match }) => ({
 		meta: pagina ? metaDaVotacao(pagina) : metaSemPagina(match),
 	}),

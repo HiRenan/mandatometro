@@ -130,6 +130,12 @@ def test_recusa_corpo_grande_e_json_malformado(ambiente):
     assert invalido.status_code == 422
     assert invalido.json() == {"erro": "dados_invalidos"}
     assert cliente.post(ENVIO, data={"texto": TEXTO}).status_code == 422
+    # O text/plain dispensa a consulta prévia do CORS: só o lote das visitas o aceita.
+    em_texto = cliente.post(
+        ENVIO, content=f'{{"texto":"{TEXTO}"}}', headers={"Content-Type": "text/plain"}
+    )
+    assert em_texto.status_code == 422
+    assert em_texto.json() == {"erro": "dados_invalidos"}
     assert _gravadas(banco) == []
     assert _cota(banco) == []
 

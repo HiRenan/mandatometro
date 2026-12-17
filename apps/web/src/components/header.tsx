@@ -25,18 +25,38 @@ import { NOME_DO_SITE } from "./nome-do-site";
 /**
  * Os links das seções. Cada um fica marcado com o traço nas seções dele: o
  * Parlamentares, também nas votações, que se abrem pela página de cada pessoa.
- * Os parlamentares e as edições só aparecem onde o site tem a API.
+ * Os parlamentares e as edições só aparecem onde o site tem a API. O endereço
+ * deles leva um filtro (`filtros`), e a lista filtrada é outra página.
  */
 const LINKS = [
-	{ to: "/trilhas", label: "Trilhas", secoes: ["/trilhas"], soComApi: false },
+	{
+		to: "/trilhas",
+		label: "Trilhas",
+		secoes: ["/trilhas"],
+		soComApi: false,
+		filtros: [],
+	},
 	{
 		to: "/parlamentares",
 		label: "Parlamentares",
 		secoes: ["/parlamentares", "/votacoes"],
 		soComApi: true,
+		filtros: ["uf"],
 	},
-	{ to: "/jogos", label: "Jogos", secoes: ["/jogos"], soComApi: false },
-	{ to: "/edicoes", label: "Edições", secoes: ["/edicoes"], soComApi: true },
+	{
+		to: "/jogos",
+		label: "Jogos",
+		secoes: ["/jogos"],
+		soComApi: false,
+		filtros: [],
+	},
+	{
+		to: "/edicoes",
+		label: "Edições",
+		secoes: ["/edicoes"],
+		soComApi: true,
+		filtros: ["pagina"],
+	},
 ] as const;
 
 type Links = ReadonlyArray<(typeof LINKS)[number]>;
@@ -72,6 +92,22 @@ function marcaDaSecao(
 }
 
 /**
+ * O traço marca a seção inteira (data-na-secao), mas o link só diz que é a página
+ * atual (aria-current) na página dele, sem filtro no endereço: por isso o exact.
+ * Outro parâmetro, como o ?fbclid de uma rede social, não conta (includeSearch),
+ * porque o HTML do build e o da cópia da Vercel são um só para qualquer endereço.
+ */
+function useComoPaginaAtual() {
+	const busca = useRouterState({
+		select: (estado) => estado.location.search,
+	});
+	return (filtros: ReadonlyArray<string>) => ({
+		exact: true,
+		includeSearch: filtros.some((filtro) => filtro in busca),
+	});
+}
+
+/**
  * Os links das seções. O cabeçalho identifica as três listas no HTML e
  * o CSS mostra uma de cada vez: a do meio no computador, a de baixo no tablet e
  * a do menu no celular. Assim, o Tab e o leitor de tela seguem a ordem da tela
@@ -88,20 +124,18 @@ function LinksDoTopo({
 	links: Links;
 	caminho: string;
 }) {
+	const comoPaginaAtual = useComoPaginaAtual();
 	return (
 		<nav
 			aria-label={lugar === "meio" ? "Menu principal" : "Menu do tablet"}
 			className={lugar === "meio" ? "topo-nav-meio" : "topo-nav-baixo"}
 		>
 			<ul className="topo-links">
-				{links.map(({ to, label, secoes }) => (
+				{links.map(({ to, label, secoes, filtros }) => (
 					<li key={to}>
-						{/* O traço marca a seção inteira (data-na-secao), mas o link só
-						    diz que é a página atual (aria-current) na página dele, sem
-						    filtro no endereço: por isso o exact. */}
 						<Link
 							to={to}
-							activeOptions={{ exact: true }}
+							activeOptions={comoPaginaAtual(filtros)}
 							data-na-secao={marcaDaSecao(caminho, secoes)}
 						>
 							{label}
@@ -156,6 +190,7 @@ function EntradaDaConta({ caminho }: { caminho: string }) {
  * e devolve o foco ao botão, e qualquer troca de página fecha o menu.
  */
 function MenuDoCelular({ links, caminho }: { links: Links; caminho: string }) {
+	const comoPaginaAtual = useComoPaginaAtual();
 	const router = useRouter();
 	const menu = useRef<HTMLDetailsElement>(null);
 
@@ -187,7 +222,7 @@ function MenuDoCelular({ links, caminho }: { links: Links; caminho: string }) {
 				</summary>
 				<div className="menu-do-celular-painel">
 					<ul className="menu-do-celular-lista">
-						{links.map(({ to, label, secoes }, vez) => (
+						{links.map(({ to, label, secoes, filtros }, vez) => (
 							<li
 								key={to}
 								className={classeDaFita(vez + 1)}
@@ -195,7 +230,7 @@ function MenuDoCelular({ links, caminho }: { links: Links; caminho: string }) {
 							>
 								<Link
 									to={to}
-									activeOptions={{ exact: true }}
+									activeOptions={comoPaginaAtual(filtros)}
 									data-na-secao={marcaDaSecao(caminho, secoes)}
 								>
 									<span className="menu-do-celular-texto">{label}</span>

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ParlamentarNaoEncontrado } from "@/components/nao-encontrado";
 import { PaginaDosParlamentares } from "@/components/pagina-dos-parlamentares";
+import { cabecalhosDoIsr } from "@/lib/cache-das-paginas";
 import { plural } from "@/lib/formatar";
 import { metaDaPagina, metaSemPagina } from "@/lib/meta";
 import {
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/parlamentares/")({
 	}),
 	loaderDeps: ({ search }) => ({ uf: search.uf }),
 	loader: ({ deps }) => buscarParlamentares({ data: { uf: deps.uf } }),
+	headers: () => cabecalhosDoIsr("parlamentares"),
 	head: ({ loaderData: lista, match }) => ({
 		meta: lista ? metaDaLista(lista) : metaSemPagina(match),
 	}),

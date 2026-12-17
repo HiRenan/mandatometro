@@ -11,6 +11,7 @@ export {
 	REGIOES,
 	ufDaBusca,
 } from "./estados";
+export { veioInteira } from "./pagina-inteira";
 export {
 	buscarParlamentar,
 	buscarParlamentares,

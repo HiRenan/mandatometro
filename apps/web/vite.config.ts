@@ -7,6 +7,7 @@ import { defineConfig } from "vite";
 // Com a extensão, aqui e nos arquivos que este importa: sem ela, o Vite avisa a
 // cada build que o carregador nativo do config, futuro padrão, não os acharia.
 import { conferirConteudo } from "./src/lib/conteudo/conferir.ts";
+import { nitroDaVercel } from "./src/lib/paginas-no-build.ts";
 
 // A Vercel põe VERCEL=1 no build. A função dela não tem o CLI do varlock nem o
 // .env.schema: lá, o varlock grava no build as variáveis já resolvidas. Fora
@@ -36,7 +37,15 @@ export default defineConfig({
 		// Sem preset fixo: na Vercel, o Nitro monta a saída no formato dela
 		// (.vercel/output); fora dela, a do node-server (.output/server), que o
 		// Dockerfile também fixa pelo NITRO_PRESET.
-		nitro(),
+		nitro(
+			naVercel
+				? nitroDaVercel(
+						import.meta.dirname,
+						process.env.VERCEL_ENV,
+						process.env.API_URL,
+					)
+				: undefined,
+		),
 		viteReact(),
 	],
 });

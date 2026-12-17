@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import servidor from "./servidor.server";
 
 const { start } = vi.hoisted(() => ({
@@ -34,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 	start.mockReset();
 });
 
@@ -135,4 +136,123 @@ it.each([
 	start.mockResolvedValue(new Response(null, { status: 204 }));
 	expect((await servidor.fetch(pedido)).status).toBe(204);
 	expect(start.mock.calls[0][0]).toBe(pedido);
+});
+
+// O ISR da Vercel guarda a página pelo status: com 200, 404 ou redirecionamento,
+// e não com 5xx (lib/cache-das-paginas.ts).
+describe("a página que o ISR guarda", () => {
+	const FICHA = "https://example.com/parlamentares/81-agata-cedrolume";
+
+	/** O contexto que a Vercel põe no processo da função, como o @vercel/functions lê. */
+	function naVercel(addCacheTag: (etiqueta: string) => Promise<void>) {
+		vi.stubGlobal(Symbol.for("@vercel/request-context") as never, {
+			get: () => ({ addCacheTag }),
+		});
+	}
+
+	function pagina(cabecalhos: Record<string, string>, status = 200) {
+		const resposta = new Response("<html>A página.</html>", {
+			status,
+			headers: { "Content-Type": "text/html; charset=utf-8", ...cabecalhos },
+		});
+		start.mockResolvedValue(resposta);
+		return resposta;
+	}
+
+	it("leva a etiqueta pelo contexto da função, antes de sair", async () => {
+		const etiquetas: string[] = [];
+		naVercel(async (etiqueta) => {
+			await Promise.resolve();
+			etiquetas.push(etiqueta);
+		});
+		const doStart = pagina({ "Vercel-Cache-Tag": "parlamentares" });
+
+		const resposta = await servidor.fetch(new Request(FICHA));
+
+		expect(resposta).toBe(doStart);
+		expect(etiquetas).toEqual(["parlamentares"]);
+	});
+
+	it("sai com 503 e o mesmo HTML quando pede para não ser guardada", async () => {
+		naVercel(async () => {});
+		pagina({
+			"Vercel-Cache-Tag": "parlamentares",
+			"Cache-Control": "no-store",
+		});
+
+		const resposta = await servidor.fetch(new Request(FICHA));
+
+		expect(resposta.status).toBe(503);
+		expect(resposta.headers.get("Content-Type")).toBe(
+			"text/html; charset=utf-8",
+		);
+		expect(await resposta.text()).toBe("<html>A página.</html>");
+	});
+
+	// O Nitro recompõe o endereço da página dentro da função. Se um dia não
+	// conseguir, o Start recebe o endereço interno, e o 404 dele ficaria guardado
+	// no lugar da página (nitrojs/nitro#4446).
+	it.each([
+		"/parlamentares-isr?__isr_route=",
+		"/parlamentares/[id]-isr",
+		"/votacoes/[id]-isr?uf=SP",
+	])(
+		"sai com 503 quando a função recebe o endereço interno, como %s",
+		async (endereco) => {
+			naVercel(async () => {});
+			pagina({}, 404);
+
+			const { status } = await servidor.fetch(
+				new Request(`https://example.com${endereco}`),
+			);
+
+			expect(status).toBe(503);
+			expect(vi.mocked(console.error).mock.calls).toEqual([
+				["[cache] A função não recebeu o endereço da página."],
+			]);
+		},
+	);
+
+	it("o não encontrado de verdade continua 404", async () => {
+		naVercel(async () => {});
+		for (const endereco of [FICHA, "https://example.com/nao-existe-isr"]) {
+			const doStart = pagina({}, 404);
+
+			expect(await servidor.fetch(new Request(endereco))).toBe(doStart);
+		}
+	});
+
+	it("a falha da etiqueta vai ao log, e a página sai do mesmo jeito", async () => {
+		naVercel(async () => {
+			throw new Error("MARCADOR_FICTICIO");
+		});
+		const doStart = pagina({ "Vercel-Cache-Tag": "votacoes" });
+
+		expect(await servidor.fetch(new Request(FICHA))).toBe(doStart);
+
+		expect(vi.mocked(console.error).mock.calls).toEqual([
+			["[cache] A página saiu sem a etiqueta."],
+		]);
+	});
+
+	it("as outras páginas saem como o Start respondeu", async () => {
+		const addCacheTag = vi.fn(async () => {});
+		naVercel(addCacheTag);
+		for (const doStart of [
+			pagina({ "Cache-Control": "no-store" }),
+			pagina({}, 500),
+		]) {
+			start.mockResolvedValue(doStart);
+
+			expect(await servidor.fetch(new Request(FICHA))).toBe(doStart);
+		}
+		expect(addCacheTag).not.toHaveBeenCalled();
+	});
+
+	it("fora da Vercel, sem o contexto, a etiqueta não faz nada", async () => {
+		const doStart = pagina({ "Vercel-Cache-Tag": "parlamentares" });
+
+		expect(await servidor.fetch(new Request(FICHA))).toBe(doStart);
+		expect(console.error).not.toHaveBeenCalled();
+	});
 });

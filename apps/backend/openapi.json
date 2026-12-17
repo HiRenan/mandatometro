@@ -2488,8 +2488,8 @@
         "tags": [
           "visitas"
         ],
-        "summary": "Contar uma página vista",
-        "description": "Aceita o caminho de uma página pública do site, sem query ou fragmento. A contagem usa o dia em Brasília. Caminhos inválidos e robôs conhecidos são ignorados com a mesma resposta vazia de uma visita contada.",
+        "summary": "Contar páginas vistas",
+        "description": "Soma as páginas públicas vistas no site, pelo caminho sem query ou fragmento. O site manda até 10 caminhos por pedido, num JSON com o tipo text/plain, aceito só com a origem do site. O formato anterior, de um caminho em application/json, continua valendo. A contagem usa o dia em Brasília na chegada do pedido. Caminhos inválidos e robôs conhecidos são ignorados com a mesma resposta vazia de uma visita contada. Quando só parte do lote cabe nas cotas, a API conta essa parte.",
         "operationId": "registrar_visita",
         "requestBody": {
           "content": {
@@ -2509,6 +2509,31 @@
                 ],
                 "title": "PedidoVisita"
               }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/json",
+                "contentSchema": {
+                  "properties": {
+                    "caminhos": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "maxItems": 10,
+                      "minItems": 1,
+                      "title": "Caminhos"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "caminhos"
+                  ],
+                  "title": "LoteDeVisitas"
+                }
+              }
             }
           },
           "required": true
@@ -2518,7 +2543,7 @@
             "description": "Successful Response"
           },
           "429": {
-            "description": "Cota por página ou cota global por minuto atingida.",
+            "description": "Nenhuma visita coube na cota por página ou na global do minuto.",
             "headers": {
               "Retry-After": {
                 "description": "Segundos até o próximo minuto.",

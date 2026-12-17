@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EdicaoNaoEncontrada } from "@/components/nao-encontrado";
 import { PaginaDaEdicao } from "@/components/pagina-da-edicao";
+import { cabecalhosDaCdn } from "@/lib/cache-das-paginas";
 import { buscarEdicao, type EdicaoDaPagina } from "@/lib/edicoes";
 import { formatarPeriodo, plural } from "@/lib/formatar";
 import { metaDaPagina, metaSemPagina } from "@/lib/meta";
@@ -11,6 +12,10 @@ import { metaDaPagina, metaSemPagina } from "@/lib/meta";
 // encontrada, que leva de volta à lista.
 export const Route = createFileRoute("/edicoes/$id")({
 	loader: ({ params }) => buscarEdicao({ data: { id: params.id } }),
+	// O "não encontrado" fica de fora: quem abre o link do e-mail logo depois da
+	// publicação não recebe a resposta de quem abriu antes.
+	headers: ({ loaderData: pagina }) =>
+		pagina?.tipo === "edicao" ? cabecalhosDaCdn("edicoes", 60 * 60) : undefined,
 	head: ({ loaderData: pagina, match }) => ({
 		meta: pagina ? metaDaEdicao(pagina) : metaSemPagina(match),
 	}),
