@@ -25,18 +25,38 @@ import { NOME_DO_SITE } from "./nome-do-site";
 /**
  * Os links das seções. Cada um fica marcado com o traço nas seções dele: o
  * Parlamentares, também nas votações, que se abrem pela página de cada pessoa.
- * Os parlamentares e as edições só aparecem onde o site tem a API.
+ * Os parlamentares e as edições só aparecem onde o site tem a API. O endereço
+ * deles leva um filtro (?uf e ?pagina), e a lista filtrada é outra página.
  */
 const LINKS = [
-	{ to: "/trilhas", label: "Trilhas", secoes: ["/trilhas"], soComApi: false },
+	{
+		to: "/trilhas",
+		label: "Trilhas",
+		secoes: ["/trilhas"],
+		soComApi: false,
+		comFiltro: false,
+	},
 	{
 		to: "/parlamentares",
 		label: "Parlamentares",
 		secoes: ["/parlamentares", "/votacoes"],
 		soComApi: true,
+		comFiltro: true,
 	},
-	{ to: "/jogos", label: "Jogos", secoes: ["/jogos"], soComApi: false },
-	{ to: "/edicoes", label: "Edições", secoes: ["/edicoes"], soComApi: true },
+	{
+		to: "/jogos",
+		label: "Jogos",
+		secoes: ["/jogos"],
+		soComApi: false,
+		comFiltro: false,
+	},
+	{
+		to: "/edicoes",
+		label: "Edições",
+		secoes: ["/edicoes"],
+		soComApi: true,
+		comFiltro: true,
+	},
 ] as const;
 
 type Links = ReadonlyArray<(typeof LINKS)[number]>;
@@ -94,14 +114,16 @@ function LinksDoTopo({
 			className={lugar === "meio" ? "topo-nav-meio" : "topo-nav-baixo"}
 		>
 			<ul className="topo-links">
-				{links.map(({ to, label, secoes }) => (
+				{links.map(({ to, label, secoes, comFiltro }) => (
 					<li key={to}>
 						{/* O traço marca a seção inteira (data-na-secao), mas o link só
 						    diz que é a página atual (aria-current) na página dele, sem
-						    filtro no endereço: por isso o exact. */}
+						    filtro no endereço: por isso o exact. Onde não há filtro, o
+						    ?fbclid de uma rede social não conta (includeSearch), porque o
+						    HTML que sai do build é um só para qualquer endereço. */}
 						<Link
 							to={to}
-							activeOptions={{ exact: true }}
+							activeOptions={{ exact: true, includeSearch: comFiltro }}
 							data-na-secao={marcaDaSecao(caminho, secoes)}
 						>
 							{label}
@@ -187,7 +209,7 @@ function MenuDoCelular({ links, caminho }: { links: Links; caminho: string }) {
 				</summary>
 				<div className="menu-do-celular-painel">
 					<ul className="menu-do-celular-lista">
-						{links.map(({ to, label, secoes }, vez) => (
+						{links.map(({ to, label, secoes, comFiltro }, vez) => (
 							<li
 								key={to}
 								className={classeDaFita(vez + 1)}
@@ -195,7 +217,7 @@ function MenuDoCelular({ links, caminho }: { links: Links; caminho: string }) {
 							>
 								<Link
 									to={to}
-									activeOptions={{ exact: true }}
+									activeOptions={{ exact: true, includeSearch: comFiltro }}
 									data-na-secao={marcaDaSecao(caminho, secoes)}
 								>
 									<span className="menu-do-celular-texto">{label}</span>
