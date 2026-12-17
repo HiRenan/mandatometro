@@ -277,9 +277,9 @@ export const registrarTentativaPiloto = <ThrowOnError extends boolean = false>(o
 export const obterVotacao = <ThrowOnError extends boolean = false>(options: Options<ObterVotacaoData, ThrowOnError>): RequestResult<ObterVotacaoResponses, ObterVotacaoErrors, ThrowOnError> => (options.client ?? client).get<ObterVotacaoResponses, ObterVotacaoErrors, ThrowOnError>({ url: '/votacoes/{id}', ...options });
 
 /**
- * Contar uma página vista
+ * Contar páginas vistas
  *
- * Aceita o caminho de uma página pública do site, sem query ou fragmento. A contagem usa o dia em Brasília. Caminhos inválidos e robôs conhecidos são ignorados com a mesma resposta vazia de uma visita contada.
+ * Soma as páginas públicas vistas no site, pelo caminho sem query ou fragmento. O site manda até 10 caminhos por pedido, num JSON com o tipo text/plain, aceito só com a origem do site. O formato anterior, de um caminho em application/json, continua valendo. A contagem usa o dia em Brasília na chegada do pedido. Caminhos inválidos e robôs conhecidos são ignorados com a mesma resposta vazia de uma visita contada. Quando só parte do lote cabe nas cotas, a API conta essa parte.
  */
 export const registrarVisita = <ThrowOnError extends boolean = false>(options: Options<RegistrarVisitaData, ThrowOnError>): RequestResult<RegistrarVisitaResponses, RegistrarVisitaErrors, ThrowOnError> => (options.client ?? client).post<RegistrarVisitaResponses, RegistrarVisitaErrors, ThrowOnError>({
     url: '/visitas',

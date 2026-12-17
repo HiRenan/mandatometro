@@ -21,11 +21,14 @@ def agente_e_robo(request: Request) -> bool:
     return _ROBOS.search(request.headers.get("user-agent", "")) is not None
 
 
+def tipo_do_corpo(request: Request) -> str:
+    return request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+
+
 async def ler_json_limitado[Modelo: BaseModel](
-    request: Request, modelo: type[Modelo], limite: int
+    request: Request, modelo: type[Modelo], limite: int, *, tipo: str = "application/json"
 ) -> Modelo:
-    tipo = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if tipo != "application/json":
+    if tipo_do_corpo(request) != tipo:
         raise HTTPException(422)
 
     try:
@@ -52,15 +55,11 @@ def consumir_cota(
     tabela: Table,
     instante: datetime,
     limite: int,
-    *,
-    caminho: str | None = None,
 ) -> int | None:
     minuto = instante.replace(second=0, microsecond=0)
     janela, quantidade = tabela.c.janela, tabela.c.quantidade
     conexao.execute(delete(tabela).where(janela < minuto - timedelta(minutes=1)))
     gravar = insert(tabela).values(janela=minuto)
-    if caminho is not None:
-        gravar = gravar.values(caminho=caminho)
     aceita = conexao.scalar(
         gravar.on_conflict_do_update(
             index_elements=list(tabela.primary_key.columns),

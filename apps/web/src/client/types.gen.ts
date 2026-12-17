@@ -3021,7 +3021,7 @@ export type RegistrarVisitaData = {
 
 export type RegistrarVisitaErrors = {
     /**
-     * Cota por página ou cota global por minuto atingida.
+     * Nenhuma visita coube na cota por página ou na global do minuto.
      */
     429: unknown;
     /**
