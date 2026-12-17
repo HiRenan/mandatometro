@@ -155,6 +155,52 @@ de acesso ao banco visto pela API, inclusive eventual abertura de conexão. Não
 calcule percentis do tráfego inteiro usando apenas os avisos. O monitor não grava
 SQL, argumentos, identificadores de pessoas nem resultados.
 
+## O que a Vercel guarda e por quanto tempo
+
+As páginas e as leituras públicas com dados da API ficam guardadas na Vercel, para a visita seguinte não rodar a função. Isso vale no build da Vercel com o `API_URL`: a produção e o `dev.`. No Docker, no `pnpm dev` e na prévia de um PR, as páginas do ISR são montadas a cada pedido.
+
+| O que | Onde | Prazo | Etiqueta |
+| --- | --- | --- | --- |
+| `/parlamentares`, com ou sem `?uf=` | ISR | 24 horas | `parlamentares` |
+| `/parlamentares/<id>-<nome>`, com ou sem `?pagina=` | ISR | 24 horas | `parlamentares` |
+| `/votacoes/<id>`, com ou sem `?uf=` e `?partido=` | ISR | 24 horas | `votacoes` |
+| `/edicoes`, com ou sem `?pagina=` | CDN | 10 minutos | `edicoes` |
+| `/edicoes/<id>` | CDN | 1 hora | `edicoes` |
+| As mesmas leituras na navegação dentro do site (`/_serverFn/`) | CDN | 10 minutos; 5 no índice da busca das edições | sem etiqueta |
+| API: `/parlamentares`, `/parlamentares/{id}`, `/patrimonio` e `/votos` dele, `/votacoes/{id}` e `/temas` | CDN | 10 minutos | sem etiqueta |
+
+O ISR guarda a cópia pelo prazo inteiro. A CDN guarda uma por região e pode descartar antes. Cada publicação começa sem cópias. [ISR](https://vercel.com/docs/incremental-static-regeneration), [cache da CDN](https://vercel.com/docs/caching/cdn-cache).
+
+**Nunca fica guardado:** contas, painel, piloto, newsletter, opiniões, visitas, `/health`, as edições na API, toda escrita e todo erro da API. No site, a página de erro e a edição não encontrada. A ficha que veio sem o patrimônio ou sem os votos contra o partido sai com HTTP 503 e o mesmo HTML, porque o ISR guardaria o 200 por um dia. A rota nova da API nasce sem cache: a lista do que pode ser guardado está em [`api/cache.py`](../apps/backend/src/mandatometro/api/cache.py).
+
+**Quando o dado novo aparece:**
+
+- Depois das 24 horas, a primeira visita ainda recebe a versão anterior, e a nova fica pronta para a seguinte. A ficha e a votação mostram a data da coleta.
+- Quem abre uma ficha ou uma votação que ainda não existe deixa o "não encontrado" guardado por até 24 horas. O site só cria o link depois que o registro existe.
+- A edição publicada entra na lista em até 10 minutos.
+
+### Atualizar antes do prazo
+
+1. Espere 10 minutos depois do fim da coleta. Antes disso, a API ainda pode responder com a cópia anterior, e a página nova ficaria com ela por mais 24 horas.
+2. Na pasta ligada ao projeto do site na Vercel, rode o comando e confirme. Ele vale para a produção e o `dev.`:
+
+   ```bash
+   vercel cache invalidate --tag parlamentares,votacoes
+   ```
+
+3. Abra a página duas vezes e confira o `x-vercel-cache` com `curl -sI`. `STALE` é a versão anterior, com a nova a caminho. `HIT` é a cópia guardada, e `MISS`, a página montada na hora.
+
+Para trocar na hora uma edição corrigida, use `vercel cache dangerously-delete --tag edicoes`: o `invalidate` ainda entrega a versão anterior uma vez. Os dois comandos existem desde a CLI 48.0.0. A partir da 54.21.1, o `--project mandatometro` dispensa a pasta ligada. No painel, o mesmo pedido fica no projeto, em **CDN → Caches → Purge**, com **Cache Tag**. [Atualizar por etiqueta](https://vercel.com/docs/caching/cdn-cache/purge), [comandos](https://vercel.com/docs/cli/cache).
+
+### Comparar o gasto
+
+Compare sete dias antes e sete dias depois da publicação, com tráfego parecido. Em 30 dias até 16/12/2026, sem este cache, a API gastou 4h24 de CPU e o site, 48 minutos.
+
+- **Usage**, no time: **Active CPU**, **Invocations**, **ISR Reads** e **ISR Writes**, separados por **Projects**. Divida o total pelos dias.
+- **Observability → Functions**, em cada projeto: ordene por **Active CPU** e por **Invocations**. A CPU dividida pelas invocações dá o custo de cada chamada.
+
+A cópia só poupa CPU quando a mesma página é aberta de novo dentro do prazo. Se as invocações não caírem, as visitas estão espalhadas por páginas que quase ninguém repete. Cada página refeita conta como escrita do ISR, em unidades de 8 KB: cerca de três na ficha e uma na votação. [Uso do ISR](https://vercel.com/docs/incremental-static-regeneration/limits-and-pricing).
+
 ## Conferir o site no ar e proteger as branches
 
 O workflow **Conferir site no ar** chama `.github/scripts/conferir_site.py`. Ele abre a página inicial, as trilhas, o artigo **O Plenário vota o projeto**, os jogos, os parlamentares, uma ficha parlamentar, uma votação, as edições e a atividade Antes da trilha. O primeiro link canônico de `/parlamentares?uf=SP` leva à ficha, e o primeiro link de votação da ficha dá o endereço da votação. Na API, `/health` exige `status` igual a `ok` e `/edicoes?limite=1` confere uma leitura que consulta o banco. [Roteiro de conferência](../.github/scripts/conferir_site.py)
@@ -317,7 +363,7 @@ Fora da Vercel, como no Docker, defina o `APP_BASE_URL` com o endereço do site 
 
 | Serviço gratuito | Limites a acompanhar em Usage | Ao atingir a cota |
 | --- | --- | --- |
-| Vercel Hobby | Python: 500 MB; função até 300 s (a nossa pede 30 s). Site e API compartilham 4 h de CPU ativa, 360 GB-h e 1 milhão de invocações/mês | Pode suspender os deployments; não há upgrade autorizado |
+| Vercel Hobby | Python: 500 MB; função até 300 s (a nossa pede 30 s). Site e API compartilham 4 h de CPU ativa, 360 GB-h, 1 milhão de invocações, 1 milhão de leituras e 200 mil escritas do ISR por mês | Pode suspender os deployments; não há upgrade autorizado |
 | Cada projeto Neon Free | 1 GB, 100 CU-h/mês, 5 GB de saída/mês; pausa após 5 min sem uso | Compute/transferência esgotados suspendem conexões; armazenamento cheio impede operações que aumentam o espaço |
 | GitHub Actions | Runner Ubuntu padrão gratuito neste repositório público; limite geral de 6 h por job | Os tetos são de 30 min para coleta diária e envio, 60 min para a agenda de sábado e 10 min para migration |
 
