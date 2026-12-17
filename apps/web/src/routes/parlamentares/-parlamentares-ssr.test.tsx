@@ -59,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -840,6 +841,26 @@ describe("a cópia das páginas dos parlamentares na Vercel", () => {
 
 		expect(status).toBe(200);
 		expect(cabecalhos.get("Cache-Control")).toBe("no-store");
+	});
+
+	// Quem chega com o ?fbclid de uma rede social recebe a cópia da página sem ele.
+	// O React não corrige um atributo na hidratação: se os dois HTML saíssem
+	// diferentes, a marca de um link ficaria presa na troca de página.
+	it.each([
+		"/parlamentares",
+		"/parlamentares?uf=SC",
+		CANONICO,
+		`${CANONICO}?pagina=2`,
+		"/parlamentares/abc",
+	])("um parâmetro a mais não muda o HTML de %s", async (endereco) => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		apiDeExemplo();
+		const marcas = async (caminho: string) =>
+			(await pedir(caminho)).html.split(/(?=<)/);
+
+		const aMais = `${endereco}${endereco.includes("?") ? "&" : "?"}fbclid=abc`;
+
+		expect(await marcas(aMais)).toEqual(await marcas(endereco));
 	});
 
 	it("fora da Vercel, as páginas saem como antes, mesmo sem uma parte", async () => {

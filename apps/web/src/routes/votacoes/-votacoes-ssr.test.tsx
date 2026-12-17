@@ -55,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -468,6 +469,25 @@ describe("a cópia da página da votação na Vercel", () => {
 			expect(cabecalhos.get("Vercel-Cache-Tag"), caminho).toBe("votacoes");
 			expect(cabecalhos.get("Vercel-CDN-Cache-Control"), caminho).toBeNull();
 		}
+	});
+
+	// Quem chega com o ?fbclid de uma rede social recebe a cópia da página sem ele.
+	// O React não corrige um atributo na hidratação: se os dois HTML saíssem
+	// diferentes, a marca de um link ficaria presa na troca de página.
+	it.each([
+		"/votacoes/139",
+		"/votacoes/139?uf=SC",
+		"/votacoes/139?uf=SC&partido=PFT",
+		"/votacoes/abc",
+	])("um parâmetro a mais não muda o HTML de %s", async (endereco) => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		api(() => json(200, votacaoDeExemplo()));
+		const marcas = async (caminho: string) =>
+			(await pedir(caminho)).html.split(/(?=<)/);
+
+		const aMais = `${endereco}${endereco.includes("?") ? "&" : "?"}fbclid=abc`;
+
+		expect(await marcas(aMais)).toEqual(await marcas(endereco));
 	});
 
 	it("fora da Vercel, a página sai como antes", async () => {
