@@ -123,6 +123,15 @@ O formulário de opinião é o único POST de server function. O teto mede o env
 
 Quando o GET de uma server function traz JSON no parâmetro `payload`, a mesma entrada também recusa sintaxe malformada com `400` e log fixo. O teto de 24 KiB é do corpo dos POST. Para a consulta do GET, o Start continua dono do limite dele.
 
+### Respostas guardadas na borda
+
+Numa navegação dentro do site, a Vercel guarda na borda as leituras do conteúdo, dos jogos e do índice da busca até a próxima publicação. Elas devolvem os dados pelo `guardarNaBorda`, do [`cache-da-borda.server.ts`](../apps/web/src/lib/cache-da-borda.server.ts), que põe o `Vercel-CDN-Cache-Control` e o `Vary`. O segundo argumento é o prazo em segundos, para uma leitura que envelhece. O prazo é o máximo: a região da Vercel pode descartar antes uma resposta pouco pedida, e a função responde de novo.
+
+- **No `return`, depois de tudo o que pode falhar:** o Start responde HTTP 200 também quando a função falha ou não encontra a página, com o erro dentro do JSON. Com o cabeçalho posto antes da falha, a Vercel guardaria o erro para todo mundo.
+- **Só uma leitura igual para todo mundo:** o que depende da conta ou de um cookie fica fora.
+- **O `Vary`:** o Start olha o `Sec-Fetch-Site` e responde 403 à chamada que não vem do próprio site. Com ele no `Vary`, cada valor tem a própria cópia. A Vercel não guarda nada com o `Cookie` ou o `*` no `Vary`.
+- **Na montagem do HTML, nada é guardado:** a mesma leitura roda dentro do servidor, e a resposta é a página inteira, que pode ser o perfil de uma conta.
+
 ## Contagem das visitas
 
 - **O aviso:** o `ContadorDeVisitas`, no `__root.tsx`, só existe com o `API_URL`. Ele avisa a página da primeira carga e depois cada `onResolved` do router com o `pathChanged` (`lib/visitas.ts`): a troca que muda só a busca ou o trecho não conta de novo. O painel e as telas da conta não contam (`caminhoQueConta`), e a API também os ignora.
@@ -144,6 +153,17 @@ O `sitemap.xml` e o `llms.txt` são escritos à mão em `apps/web/public/`. Ao c
 
   Na #298, o `/painel/numeros` faltava nas duas. Os testes dos arquivos mexidos não pegam nenhuma delas: as duas só aparecem no `pnpm test` da raiz.
 - **O partido no endereço** conserva o texto do GET em `lib/parlamentares/busca.ts`, inclusive quando a sigla também seria um número ou um valor JSON. O `validateSearch` limita a 40 caracteres e descarta controles. Uma sigla válida que não aparece na votação chega à página e produz a lista vazia.
+
+## Páginas prontas no build
+
+Na Vercel, o build gera o HTML das páginas que só mostram o conteúdo do repositório: a inicial, as trilhas com os artigos e os quizzes, os jogos, `/opiniao` e `/termo`. Elas saem como arquivo, sem rodar a função. As regras ficam no [`paginas-no-build.ts`](../apps/web/src/lib/paginas-no-build.ts), e o `vite.config.ts` só o chama. No Docker e no `pnpm dev`, o servidor monta cada página na hora. O endereço que não existe continua na função, com o 404 de sempre.
+
+- **A lista vem do conteúdo:** o `paginasDoConteudo` lê o disco com a leitura do site, e uma trilha, um artigo ou um jogo novo entra sozinho. Uma página fixa nova entra à mão nessa lista, quando não depende da API.
+- **O build não chama a API:** a página gerada fica igual até a próxima publicação, e um dado da API envelheceria nela. O `paginas-no-build.server.ts` entra só no servidor que gera as páginas e barra o `fetch`. Quando uma página tenta uma chamada, o build termina em erro, mesmo que o código dela trate a falha. O Nitro também não segue os links (`crawlLinks: false`), que levariam às fichas e às votações.
+- **Uma página com problema derruba o build:** sozinho, o Nitro aceita um redirecionamento, uma página em que um componente falhou, que vem com HTTP 200, e um arquivo que não gravou. O `conferirPagina` e o `conferirLista` pegam os três, e o log diz a página e o motivo.
+- **O cabeçalho da página entra por uma regra de rota:** o arquivo não passa pelos `headers` do `__root.tsx`. O `cabecalhosDaPagina` (`lib/meta.ts`) alimenta os dois, e o `noindex` de fora da produção vale igual no arquivo e na função.
+- **A barra no fim do endereço:** sem o `trailingSlash` na configuração, a Vercel serve o mesmo arquivo em `/trilhas` e em `/trilhas/`. Uma regra manda o endereço com a barra para a função do Nitro (`/__server`), e o router redireciona para o endereço sem ela, com o 307.
+- **Um arquivo para qualquer parâmetro:** o `?fbclid` e o `?utm_source` recebem o mesmo HTML, e o React não corrige na hidratação um atributo que saiu diferente. O que uma destas páginas desenha não pode depender da busca do endereço. Por isso, no cabeçalho, os links Trilhas e Jogos ignoram a busca (`includeSearch`): antes, o HTML de `/trilhas?fbclid=…` marcava a página atual de um jeito no build e de outro no navegador.
 
 ## Testes do site
 

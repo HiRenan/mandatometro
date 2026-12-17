@@ -304,6 +304,25 @@ describe("cabeçalho", () => {
 		expect(marcados).toEqual(Array(3).fill(["Parlamentares", atual]));
 	});
 
+	// O HTML de /trilhas e o de /jogos saem prontos do build, iguais com qualquer
+	// parâmetro no endereço, como o ?fbclid das redes sociais, e o React não
+	// corrige um atributo na hidratação: o link tem que dar o mesmo resultado.
+	it.each([
+		["/trilhas", "Trilhas"],
+		["/jogos", "Jogos"],
+	])(
+		"em %s, um parâmetro a mais no endereço não muda a página atual",
+		async (pagina, nome) => {
+			const cabecalho = await mostrar({ endereco: `${pagina}?fbclid=abc` });
+
+			expect(
+				within(cabecalho)
+					.getAllByRole("link", { name: nome })
+					.map((link) => link.getAttribute("aria-current")),
+			).toEqual(["page", "page", "page"]);
+		},
+	);
+
 	it("o nome tem a mesma letra no rodapé, com o teto da letra grande", async () => {
 		const cabecalho = await mostrar();
 		render(<Rodape />);
