@@ -204,7 +204,7 @@ Compare sete dias antes e sete dias depois da publicação, com tráfego parecid
 - **Usage**, no time: **Active CPU**, **Invocations**, **ISR Reads** e **ISR Writes**, separados por **Projects**. Divida o total pelos dias.
 - **Observability → Functions**, em cada projeto: ordene por **Active CPU** e por **Invocations**. A CPU dividida pelas invocações dá o custo de cada chamada.
 
-A cópia só poupa CPU quando a mesma página é aberta de novo dentro do prazo. Se as invocações não caírem, as visitas estão espalhadas por páginas que quase ninguém repete. Cada página refeita conta como escrita do ISR, em unidades de 8 KB: cerca de três na ficha e uma na votação. [Uso do ISR](https://vercel.com/docs/incremental-static-regeneration/limits-and-pricing).
+A cópia só poupa CPU quando a mesma página é aberta de novo dentro do prazo. Se as invocações não caírem, as visitas estão espalhadas por páginas que quase ninguém repete. Cada página refeita conta como escrita do ISR, em unidades de 8 KB, já compactada. Na produção, em 17/12/2026, uma ficha dava duas unidades, uma votação simbólica, uma, e uma votação com o voto de cada um, quatro. [Uso do ISR](https://vercel.com/docs/incremental-static-regeneration/limits-and-pricing).
 
 ## Conferir o site no ar e proteger as branches
 
