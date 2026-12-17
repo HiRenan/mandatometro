@@ -1,7 +1,8 @@
 // As páginas com dados da API que o ISR da Vercel guarda por um dia: a lista dos
-// parlamentares, a página de cada um e a da votação. O vite.config.ts liga isto
-// só no build da Vercel com o API_URL. Os prazos, o que fica de fora e como pedir
-// a página nova antes da hora estão no docs/hospedagem.md.
+// parlamentares, a página de cada um e a da votação. O nitroDaVercel
+// (paginas-no-build.ts) liga isto no build da Vercel com o API_URL. Os prazos, o
+// que fica de fora e como pedir a página nova antes da hora estão no
+// docs/hospedagem.md.
 
 const UM_DIA = 24 * 60 * 60;
 
