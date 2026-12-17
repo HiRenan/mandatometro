@@ -131,6 +131,9 @@ export function nitroDaVercel(
 					// A Vercel serviria o mesmo arquivo em /trilhas e em /trilhas/. A
 					// função do Nitro redireciona o segundo para o primeiro.
 					{ src: "^/.+/$", dest: "/__server" },
+					// E o arquivo da inicial também em /index.html, que não é uma página
+					// do site: a função responde 404.
+					{ src: "^/index\\.html$", dest: "/__server" },
 					...isr.routes,
 					...(cabecalhos
 						? paginas.map((pagina) => ({
