@@ -39,7 +39,11 @@ export default defineConfig({
 		// Dockerfile também fixa pelo NITRO_PRESET.
 		nitro(
 			naVercel
-				? nitroDaVercel(import.meta.dirname, process.env.VERCEL_ENV)
+				? nitroDaVercel(
+						import.meta.dirname,
+						process.env.VERCEL_ENV,
+						process.env.API_URL,
+					)
 				: undefined,
 		),
 		viteReact(),

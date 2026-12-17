@@ -174,6 +174,39 @@ describe("nitroDaVercel", () => {
 		expect(naProducao.vercel.config.routes.slice(1)).toEqual([]);
 	});
 
+	// O paginas-no-isr.test.ts confere para onde cada endereço vai. Aqui, só que as
+	// regras entram no build e não tiram do lugar as das páginas geradas.
+	it("com o endereço da API, as páginas com dados entram no ISR", () => {
+		const comApi = nitroDaVercel(
+			RAIZ_DO_SITE,
+			"preview",
+			"https://api.exemplo.test",
+		);
+
+		expect(Object.keys(comApi.routeRules)).toEqual([
+			"/parlamentares",
+			"/parlamentares/:id",
+			"/votacoes/:id",
+		]);
+		const { routes } = comApi.vercel.config;
+		const [barra, ...noindex] = naPrevia.vercel.config.routes;
+		expect(routes[0]).toEqual(barra);
+		expect(routes.slice(-noindex.length)).toEqual(noindex);
+		const doIsr = routes.slice(1, -noindex.length);
+		expect(doIsr.map(({ src }) => src)).toContain("^/parlamentares$");
+		expect(
+			paginas.filter((pagina) =>
+				doIsr.some(({ src }) => new RegExp(src, "i").test(pagina)),
+			),
+		).toEqual([]);
+	});
+
+	// Na prévia de um PR, as páginas só dizem que não há dados neste endereço.
+	it("sem o endereço da API, nada entra no ISR", () => {
+		expect(naPrevia.routeRules).toEqual({});
+		expect(naProducao.routeRules).toEqual({});
+	});
+
 	// O CI não faz o build da Vercel: sem o arquivo, só o deploy descobriria. A
 	// função no ar continua sem a trava, porque as outras páginas leem a API.
 	it("põe a trava da API só no servidor que gera as páginas", () => {
