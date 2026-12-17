@@ -145,6 +145,16 @@ O `sitemap.xml` e o `llms.txt` são escritos à mão em `apps/web/public/`. Ao c
   Na #298, o `/painel/numeros` faltava nas duas. Os testes dos arquivos mexidos não pegam nenhuma delas: as duas só aparecem no `pnpm test` da raiz.
 - **O partido no endereço** conserva o texto do GET em `lib/parlamentares/busca.ts`, inclusive quando a sigla também seria um número ou um valor JSON. O `validateSearch` limita a 40 caracteres e descarta controles. Uma sigla válida que não aparece na votação chega à página e produz a lista vazia.
 
+## Páginas prontas no build
+
+Na Vercel, o build gera o HTML das páginas que só mostram o conteúdo do repositório: a inicial, as trilhas com os artigos e os quizzes, os jogos, `/opiniao` e `/termo`. Elas saem como arquivo, sem rodar a função. As regras ficam no [`paginas-no-build.ts`](../apps/web/src/lib/paginas-no-build.ts), e o `vite.config.ts` só o chama. No Docker e no `pnpm dev`, o servidor monta cada página na hora. O endereço que não existe continua na função, com o 404 de sempre.
+
+- **A lista vem do conteúdo:** o `paginasDoConteudo` lê o disco com a leitura do site, e uma trilha, um artigo ou um jogo novo entra sozinho. Uma página fixa nova entra à mão nessa lista, quando não depende da API.
+- **O build não chama a API:** a página gerada fica igual até a próxima publicação, e um dado da API envelheceria nela. O `paginas-no-build.server.ts` entra só no servidor que gera as páginas e barra o `fetch`: a página que tenta uma chamada para o build, mesmo quando o código dela trata o erro. O Nitro também não segue os links (`crawlLinks: false`), que levariam às fichas e às votações.
+- **A página com problema para o build:** sozinho, o Nitro aceita um redirecionamento, uma página em que um componente falhou, que vem com HTTP 200, e um arquivo que não gravou. O `conferirPagina` e o `conferirLista` pegam os três, e o log diz a página e o motivo.
+- **O cabeçalho da página entra por uma regra de rota:** o arquivo não passa pelos `headers` do `__root.tsx`. O `cabecalhosDaPagina` (`lib/meta.ts`) alimenta os dois, e o `noindex` de fora da produção vale igual no arquivo e na função.
+- **Um arquivo para qualquer parâmetro:** o `?fbclid` e o `?utm_source` recebem o mesmo HTML, e o React não corrige na hidratação um atributo que saiu diferente. O que uma destas páginas desenha não pode depender da busca do endereço. Por isso, no cabeçalho, os links Trilhas e Jogos ignoram a busca (`includeSearch`): antes, o HTML de `/trilhas?fbclid=…` marcava a página atual de um jeito no build e de outro no navegador.
+
 ## Testes do site
 
 - **Raízes do React nos testes do site:** sem os globais do Vitest, o Testing Library não limpa a tela sozinho: chame o `cleanup()` no `afterEach`. Uma raiz do `hydrateRoot` também fica montada até o `unmount()`, e uma esquecida continua ouvindo o navegador nos testes seguintes.
