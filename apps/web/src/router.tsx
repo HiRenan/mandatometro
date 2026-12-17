@@ -26,6 +26,13 @@ export const getRouter = () => {
 		...buscaComPartido,
 		scrollRestoration: true,
 		defaultPreloadStaleTime: 0,
+		// Uma página já vista fica guardada até a aba recarregar: a volta mostra o que há
+		// e atualiza por trás. O padrão guarda por 5 minutos, contados da hora em que o
+		// HTML foi gerado, e não da hora da visita: com o HTML do build, de dias atrás, a
+		// primeira página da visita não ficaria guardada, e a volta para ela esperaria a
+		// rede. Por isso, o loader de uma página da conta ou do painel não devolve dado
+		// da pessoa, que ficaria aqui depois da saída.
+		defaultGcTime: Number.POSITIVE_INFINITY,
 		context: { queryClient },
 		// Quando a página demora, a frase "Carregando a página…" fica no lugar dela:
 		// numa navegação, depois de 1 s; no "Tentar de novo" da página de erro, na
