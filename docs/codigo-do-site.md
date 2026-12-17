@@ -123,6 +123,15 @@ O formulário de opinião é o único POST de server function. O teto mede o env
 
 Quando o GET de uma server function traz JSON no parâmetro `payload`, a mesma entrada também recusa sintaxe malformada com `400` e log fixo. O teto de 24 KiB é do corpo dos POST. Para a consulta do GET, o Start continua dono do limite dele.
 
+### Respostas guardadas na borda
+
+Numa navegação dentro do site, a Vercel guarda na borda as leituras do conteúdo, dos jogos e do índice da busca até a próxima publicação. Elas devolvem os dados pelo `guardarNaBorda`, do [`cache-da-borda.server.ts`](../apps/web/src/lib/cache-da-borda.server.ts), que põe o `Vercel-CDN-Cache-Control` e o `Vary`. O segundo argumento é o prazo em segundos, para uma leitura que envelhece.
+
+- **No `return`, depois de tudo o que pode falhar:** o Start responde HTTP 200 também quando a função falha ou não encontra a página, com o erro dentro do JSON. Com o cabeçalho posto antes da falha, a Vercel guardaria o erro para todo mundo.
+- **Só uma leitura igual para todo mundo:** o que depende da conta ou de um cookie fica fora.
+- **O `Vary`:** o Start olha o `Sec-Fetch-Site` e responde 403 à chamada que não vem do próprio site. Com ele no `Vary`, cada valor tem a própria cópia. A Vercel não guarda nada com o `Cookie` ou o `*` no `Vary`.
+- **Na montagem do HTML, nada é guardado:** a mesma leitura roda dentro do servidor, e a resposta é a página inteira, que pode ser o perfil de uma conta.
+
 ## Contagem das visitas
 
 - **O aviso:** o `ContadorDeVisitas`, no `__root.tsx`, só existe com o `API_URL`. Ele avisa a página da primeira carga e depois cada `onResolved` do router com o `pathChanged` (`lib/visitas.ts`): a troca que muda só a busca ou o trecho não conta de novo. O painel e as telas da conta não contam (`caminhoQueConta`), e a API também os ignora.

@@ -1,5 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { guardarNaBorda } from "../cache-da-borda.server";
 import {
 	acharArtigo,
 	acharQuiz,
@@ -13,14 +14,16 @@ import {
 // Os loaders das páginas chamam estas funções. No servidor, elas rodam direto;
 // numa navegação dentro do site, o navegador pede a página pronta ao servidor.
 // O build troca o corpo delas por essa chamada, e a leitura dos arquivos, com o
-// zod, o js-yaml e o markdown-to-jsx, fica fora do navegador.
+// zod, o js-yaml e o markdown-to-jsx, fica fora do navegador. O conteúdo só muda
+// numa publicação, e a Vercel guarda a resposta da navegação até lá
+// (cache-da-borda.server.ts).
 
 function texto(valor: unknown): string {
 	return typeof valor === "string" ? valor : "";
 }
 
 export const buscarTrilhas = createServerFn({ method: "GET" }).handler(() =>
-	listarTrilhas(trilhas),
+	guardarNaBorda(listarTrilhas(trilhas)),
 );
 
 export const buscarInicio = createServerFn({ method: "GET" }).handler(() => {
@@ -30,7 +33,7 @@ export const buscarInicio = createServerFn({ method: "GET" }).handler(() => {
 	if (!pagina) {
 		throw new Error("O conteúdo não tem a trilha da página inicial.");
 	}
-	return pagina;
+	return guardarNaBorda(pagina);
 });
 
 export const buscarTrilha = createServerFn({ method: "GET" })
@@ -40,7 +43,7 @@ export const buscarTrilha = createServerFn({ method: "GET" })
 		if (!trilha) {
 			throw notFound();
 		}
-		return trilha;
+		return guardarNaBorda(trilha);
 	});
 
 export const buscarArtigo = createServerFn({ method: "GET" })
@@ -53,7 +56,7 @@ export const buscarArtigo = createServerFn({ method: "GET" })
 		if (!artigo) {
 			throw notFound();
 		}
-		return artigo;
+		return guardarNaBorda(artigo);
 	});
 
 // Só pede a página: as respostas da pessoa ficam no navegador e não vêm aqui.
@@ -64,7 +67,7 @@ export const buscarQuiz = createServerFn({ method: "GET" })
 		if (!quiz) {
 			throw notFound();
 		}
-		return quiz;
+		return guardarNaBorda(quiz);
 	});
 
 // O quiz final e, no piloto, o antes (routes/piloto.tsx): como no quiz, só a
@@ -76,5 +79,5 @@ export const buscarQuizFinal = createServerFn({ method: "GET" })
 		if (!quiz) {
 			throw notFound();
 		}
-		return quiz;
+		return guardarNaBorda(quiz);
 	});

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { guardarNaBorda } from "../cache-da-borda.server";
 import { indiceDasEdicoes } from "./busca.server";
 import { indiceDoConteudo } from "./indice.server";
 
@@ -9,7 +10,7 @@ import { indiceDoConteudo } from "./indice.server";
 
 /** As trilhas e os artigos, do conteúdo do build. */
 export const buscarIndiceDoConteudo = createServerFn({ method: "GET" }).handler(
-	() => indiceDoConteudo(),
+	() => guardarNaBorda(indiceDoConteudo()),
 );
 
 /**
