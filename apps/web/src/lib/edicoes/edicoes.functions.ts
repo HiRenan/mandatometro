@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { guardarNaBorda } from "../cache-da-borda.server";
 import { lerEdicao, lerEdicoes } from "./edicoes.server";
 import { paginaDaBusca } from "./pagina";
 
@@ -8,11 +9,16 @@ import { paginaDaBusca } from "./pagina";
 // é sempre o servidor: a falha vira o erro genérico do edicoes.server.ts, e o
 // navegador não recebe a mensagem original.
 
+/** Por quanto tempo, em segundos, a Vercel guarda a resposta de uma navegação. */
+const DEZ_MINUTOS = 10 * 60;
+
 export const buscarEdicoes = createServerFn({ method: "GET" })
 	.validator((dados: { pagina?: number }) => ({
 		pagina: paginaDaBusca(dados?.pagina) ?? 1,
 	}))
-	.handler(({ data }) => lerEdicoes(data.pagina));
+	.handler(async ({ data }) =>
+		guardarNaBorda(await lerEdicoes(data.pagina), DEZ_MINUTOS),
+	);
 
 // O id segue como veio: o lerEdicao confere e dá a página não encontrada sem
 // chamar a API quando ele não pode ser de uma edição.
@@ -20,4 +26,6 @@ export const buscarEdicao = createServerFn({ method: "GET" })
 	.validator((dados: { id: string }) => ({
 		id: typeof dados?.id === "string" ? dados.id : "",
 	}))
-	.handler(({ data }) => lerEdicao(data.id));
+	.handler(async ({ data }) =>
+		guardarNaBorda(await lerEdicao(data.id), DEZ_MINUTOS),
+	);
