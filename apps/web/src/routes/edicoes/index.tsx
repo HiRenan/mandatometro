@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EdicaoNaoEncontrada } from "@/components/nao-encontrado";
 import { PaginaDasEdicoes } from "@/components/pagina-das-edicoes";
+import { cabecalhosDaCdn } from "@/lib/cache-das-paginas";
 import {
 	buscarEdicoes,
 	type PaginaDaLista,
@@ -20,6 +21,9 @@ export const Route = createFileRoute("/edicoes/")({
 	}),
 	loaderDeps: ({ search }) => ({ pagina: search.pagina ?? 1 }),
 	loader: ({ deps }) => buscarEdicoes({ data: { pagina: deps.pagina } }),
+	// A edição publicada aparece na lista em até 10 minutos.
+	headers: ({ loaderData: lista }) =>
+		lista?.tipo === "lista" ? cabecalhosDaCdn("edicoes", 10 * 60) : undefined,
 	head: ({ loaderData: lista, match }) => ({
 		meta: lista
 			? metaDaPagina({ titulo: tituloDaLista(lista), descricao: DESCRICAO })
