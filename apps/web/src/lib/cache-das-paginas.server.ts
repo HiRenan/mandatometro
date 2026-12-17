@@ -30,8 +30,9 @@ function semGuardar(resposta: Response): Response {
  * antes do Start. Se não conseguir (nitrojs/nitro#4446), o Start responde que a
  * página não existe, e o 404 também ficaria guardado: ele sai com 503.
  *
- * A resposta sem etiqueta sai como está. O redirecionamento (301 e 307) é uma
- * delas, e o ISR o guarda pelo mesmo dia: atualizar por etiqueta não o alcança.
+ * A resposta sem etiqueta sai como está. É o caso do redirecionamento de um
+ * filtro vazio ou repetido (307), que o roteador faz sozinho. O ISR o guarda pelo
+ * mesmo dia, e atualizar por etiqueta não o alcança.
  */
 export async function entregarAoIsr(
 	caminho: string,

@@ -36,6 +36,9 @@ export const Route = createFileRoute("/parlamentares/$id")({
 					params: { id: certo },
 					search: deps.pagina > 1 ? { pagina: deps.pagina } : {},
 					statusCode: 301,
+					// O ISR também guarda o redirecionamento, que fica errado se a pessoa
+					// mudar de nome. Com a etiqueta, a CLI o atualiza junto com a página.
+					headers: cabecalhosDoIsr("parlamentares"),
 				});
 			}
 		}

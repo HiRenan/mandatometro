@@ -823,6 +823,25 @@ describe("a cópia das páginas dos parlamentares na Vercel", () => {
 		}
 	});
 
+	// Se a pessoa mudar de nome, os dois endereços podem ficar guardados, cada um
+	// levando ao outro. Com a etiqueta, o mesmo pedido da CLI desfaz o círculo.
+	it("leva a etiqueta no 301 do endereço sem o nome, e fora da Vercel nenhum cabeçalho a mais", async () => {
+		apiDeExemplo();
+		const cabecalhosDo301 = async () => {
+			const { status, cabecalhos } = await pedir("/parlamentares/81");
+			expect(status).toBe(301);
+			return Object.fromEntries(cabecalhos);
+		};
+
+		expect(await cabecalhosDo301()).toEqual({
+			location: CANONICO,
+			"vercel-cache-tag": "parlamentares",
+		});
+
+		ambiente.VERCEL_ENV = undefined;
+		expect(await cabecalhosDo301()).toEqual({ location: CANONICO });
+	});
+
 	it.each([
 		["o patrimônio", ({ pathname }: URL) => pathname.endsWith("/patrimonio")],
 		[

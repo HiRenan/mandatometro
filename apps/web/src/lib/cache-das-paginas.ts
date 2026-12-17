@@ -20,7 +20,8 @@ export function cabecalhosDaCdn(etiqueta: string, segundos: number) {
 
 /**
  * A página que o ISR da Vercel guarda por 24 horas. O prazo é dele, e a rota só
- * diz a etiqueta, também no "não encontrado", que ele guarda como as outras.
+ * diz a etiqueta, também no "não encontrado" e no 301, que ele guarda como as
+ * outras.
  *
  * A página que veio sem uma parte leva o no-store. O ISR decide pelo status, e
  * não pelo cabeçalho: quem cumpre o pedido é a entrada do site

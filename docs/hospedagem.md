@@ -197,7 +197,9 @@ O ISR guarda a cópia pelo prazo inteiro. A CDN guarda uma por região e pode de
 
 Para trocar na hora uma edição corrigida, use `vercel cache dangerously-delete --tag edicoes`: o `invalidate` ainda entrega a versão anterior uma vez. Os dois comandos existem desde a CLI 48.0.0. A partir da 54.21.1, o `--project mandatometro` dispensa a pasta ligada. No painel, o mesmo pedido fica no projeto, em **CDN → Caches → Purge**, com **Cache Tag**. [Atualizar por etiqueta](https://vercel.com/docs/caching/cdn-cache/purge), [comandos](https://vercel.com/docs/cli/cache).
 
-O redirecionamento guardado não leva etiqueta, e nem o `invalidate --tag` nem o `dangerously-delete --tag` o apagam. É o caso de `/parlamentares/<id>`, que leva ao endereço com o nome. Se um deles ficar errado, como depois de a pessoa mudar de nome, use `vercel cache purge --type cdn`. Esse comando apaga todas as cópias do projeto, na produção e no `dev.`, e a visita seguinte a cada página roda a função.
+Se uma pessoa mudar de nome, a página dela pode ficar redirecionando em círculo, entre o endereço antigo e o novo, até a cópia vencer. O `invalidate --tag parlamentares` resolve: o redirecionamento da ficha (301) leva a mesma etiqueta.
+
+O redirecionamento de um filtro vazio ou repetido (307), como em `?uf=` e `?uf=SP&uf=RJ`, não leva etiqueta, e nem o `invalidate --tag` nem o `dangerously-delete --tag` o apagam. Se um deles ficar guardado no lugar de uma página, use `vercel cache purge --type cdn`. Esse comando apaga todas as cópias do projeto, na produção e no `dev.`, e a visita seguinte a cada página roda a função.
 
 ### Comparar o gasto
 
