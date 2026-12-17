@@ -89,7 +89,7 @@ export default createServerEntry<Register>({
 					return recusar("corpo_invalido");
 				}
 			}
-			return entregarAoIsr(await tratar(pedido, opcoes));
+			return entregarAoIsr(url.pathname, await tratar(pedido, opcoes));
 		}
 		if (
 			pedido.method !== "POST" ||

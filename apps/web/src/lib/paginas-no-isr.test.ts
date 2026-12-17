@@ -7,10 +7,11 @@ const { routeRules, routes } = paginasNoIsr();
 /**
  * Para onde a Vercel manda um endereço: a chave da cópia no ISR ou a função. É o
  * roteamento da Build Output API: as rotas do site vêm antes das que o Nitro
- * gera, o `has` pede todas as condições e o `missing`, nenhuma. O Nitro testa a
- * página mais funda antes, e a chave só leva os parâmetros do allowQuery.
+ * gera, o `has` pede todas as condições e o `missing`, nenhuma. A função de cada
+ * página também atende no endereço dela. O Nitro testa a página mais funda antes,
+ * e a chave só leva os parâmetros do allowQuery.
  */
-function destino(endereco: string): string {
+function destino(endereco: string, metodo = "GET"): string {
 	const { pathname, searchParams } = new URL(endereco, "https://example.com");
 	const tem = ({ key, value }: { key: string; value?: string }) => {
 		const recebido = searchParams.get(key);
@@ -19,15 +20,20 @@ function destino(endereco: string): string {
 			(value === undefined || new RegExp(`^${value}$`).test(recebido))
 		);
 	};
-	for (const { src, caseSensitive, has = [], missing = [], dest } of routes) {
+	for (const rota of routes) {
+		const { src, caseSensitive, methods, has = [], missing = [], dest } = rota;
 		if (
 			new RegExp(src, caseSensitive ? "" : "i").test(pathname) &&
+			(methods?.includes(metodo) ?? true) &&
 			has.every(tem) &&
 			!missing.some(tem)
 		) {
 			expect(dest).toBe("/__server");
 			return "função";
 		}
+	}
+	if (pathname.endsWith("-isr")) {
+		return "a função do ISR, pelo endereço dela";
 	}
 	const regras = Object.entries(routeRules).sort(
 		([a], [b]) => b.split("/").length - a.split("/").length,
@@ -125,6 +131,32 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 		"/PARLAMENTARES/362-ana-inventada",
 		"/Votacoes/1946",
 	])("o endereço fora da forma, como %s", (endereco) => {
+		expect(destino(endereco)).toBe("função");
+	});
+
+	// O HEAD volta sem corpo. Guardada, a resposta dele deixaria a página em branco
+	// para todo mundo.
+	it.each(["HEAD", "POST", "OPTIONS"])(
+		"o %s, que não abre a página",
+		(metodo) => {
+			for (const endereco of [
+				"/parlamentares",
+				FICHA,
+				"/votacoes/1946?uf=SP",
+			]) {
+				expect(destino(endereco, metodo)).toBe("função");
+			}
+		},
+	);
+
+	// É por este parâmetro que o Nitro sabe qual página montar. Vindo de fora, ele
+	// poderia guardar uma página no lugar de outra.
+	it.each([
+		"/parlamentares?__isr_route=/votacoes/1946",
+		`${FICHA}?pagina=2&__isr_route=/parlamentares`,
+		"/parlamentares-isr?__isr_route=/parlamentares",
+		"/votacoes/[id]-isr?__isr_route=/votacoes/1946",
+	])("o endereço interno do Nitro, como em %s", (endereco) => {
 		expect(destino(endereco)).toBe("função");
 	});
 

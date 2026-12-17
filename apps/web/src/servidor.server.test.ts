@@ -189,6 +189,39 @@ describe("a página que o ISR guarda", () => {
 		expect(await resposta.text()).toBe("<html>A página.</html>");
 	});
 
+	// O Nitro recompõe o endereço da página dentro da função. Se um dia não
+	// conseguir, o Start recebe o endereço interno, e o 404 dele ficaria guardado
+	// no lugar da página (nitrojs/nitro#4446).
+	it.each([
+		"/parlamentares-isr?__isr_route=",
+		"/parlamentares/[id]-isr",
+		"/votacoes/[id]-isr?uf=SP",
+	])(
+		"sai com 503 quando a função recebe o endereço interno, como %s",
+		async (endereco) => {
+			naVercel(async () => {});
+			pagina({}, 404);
+
+			const { status } = await servidor.fetch(
+				new Request(`https://example.com${endereco}`),
+			);
+
+			expect(status).toBe(503);
+			expect(vi.mocked(console.error).mock.calls).toEqual([
+				["[cache] A função não recebeu o endereço da página."],
+			]);
+		},
+	);
+
+	it("o não encontrado de verdade continua 404", async () => {
+		naVercel(async () => {});
+		for (const endereco of [FICHA, "https://example.com/nao-existe-isr"]) {
+			const doStart = pagina({}, 404);
+
+			expect(await servidor.fetch(new Request(endereco))).toBe(doStart);
+		}
+	});
+
 	it("a falha da etiqueta vai ao log, e a página sai do mesmo jeito", async () => {
 		naVercel(async () => {
 			throw new Error("MARCADOR_FICTICIO");

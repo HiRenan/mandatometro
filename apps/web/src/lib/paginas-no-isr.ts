@@ -37,6 +37,7 @@ type Condicao = { type: "query"; key: string; value?: string };
 type Rota = {
 	src: string;
 	dest: string;
+	methods?: string[];
 	caseSensitive?: boolean;
 	has?: Condicao[];
 	missing?: Condicao[];
@@ -50,17 +51,31 @@ const emQualquerCaixa = (nome: string) =>
 
 /**
  * As regras do ISR para o Nitro e as rotas que vêm antes delas. As rotas mandam
- * à função, que responde como antes, o endereço que criaria cópias sem fim: o
- * valor fora da lista (?uf=ZZ) e o caminho fora da forma (/votacoes/abc). O "&"
- * no caminho também fica de fora, porque poderia passar pelo filtro de outra
- * página, e a maiúscula (/Parlamentares), que o Nitro não acha nas regras dele.
+ * à função, que responde como antes, o que não pode virar cópia:
+ * - o endereço que criaria cópias sem fim: o valor fora da lista (?uf=ZZ) e o
+ *   caminho fora da forma (/votacoes/abc). O "&" no caminho também fica de fora,
+ *   porque poderia passar pelo filtro de outra página, e a maiúscula
+ *   (/Parlamentares), que o Nitro não acha nas regras dele;
+ * - o HEAD, que volta sem corpo: guardado, deixaria a página em branco para todo
+ *   mundo. A Vercel não documenta o que faz com ele;
+ * - o endereço interno do Nitro, que escolhe a página a montar pelo __isr_route:
+ *   vindo de fora, poderia guardar uma página no lugar de outra.
  */
 export function paginasNoIsr() {
 	const paginas = Object.entries(PAGINAS);
 	const foraDaForma: Rota = {
-		src: `^/(?!(?:${NA_FORMA})$)(?:${emQualquerCaixa("parlamentares")}|${emQualquerCaixa("votacoes")})(?:/.*)?$`,
+		src: `^/(?!(?:${NA_FORMA})$)(?:${emQualquerCaixa("parlamentares")}|${emQualquerCaixa("votacoes")})(?:[-/].*)?$`,
 		caseSensitive: true,
 		dest: FUNCAO,
+	};
+	const nasPaginas = { src: `^/(?:${NA_FORMA})$`, dest: FUNCAO };
+	const semSerGet: Rota = {
+		...nasPaginas,
+		methods: ["HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+	};
+	const comOParametroInterno: Rota = {
+		...nasPaginas,
+		has: [{ type: "query", key: "__isr_route" }],
 	};
 	const foraDaLista = paginas.flatMap(([pagina, filtros]) =>
 		Object.entries(filtros).map(
@@ -88,6 +103,6 @@ export function paginasNoIsr() {
 				},
 			]),
 		),
-		routes: [foraDaForma, ...foraDaLista],
+		routes: [foraDaForma, semSerGet, comOParametroInterno, ...foraDaLista],
 	};
 }

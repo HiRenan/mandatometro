@@ -7,6 +7,17 @@ type ContextoDaVercel = {
 	get?: () => { addCacheTag?: (etiqueta: string) => Promise<void> } | undefined;
 };
 
+/** O endereço da função de uma página do ISR, como /votacoes/[id]-isr. */
+const ENDERECO_INTERNO = /(?:^\/parlamentares|\]|%5D)-isr$/i;
+
+/** A mesma página, com o status que o ISR não guarda. */
+function semGuardar(resposta: Response): Response {
+	return new Response(resposta.body, {
+		status: 503,
+		headers: resposta.headers,
+	});
+}
+
 /**
  * Cumpre o que a página pede ao ISR nos cabeçalhos (cache-das-paginas.ts), que
  * ele não lê:
@@ -15,18 +26,26 @@ type ContextoDaVercel = {
  *   ISR guarda o 200 pelo dia inteiro. No 503, fica com a cópia boa que tiver e
  *   tenta de novo depois de 30 segundos.
  *
+ * A função do ISR atende num endereço interno, e o Nitro põe o da página de volta
+ * antes do Start. Se não conseguir (nitrojs/nitro#4446), o Start responde que a
+ * página não existe, e o 404 também ficaria guardado: ele sai com 503.
+ *
  * A página sem etiqueta não fica guardada e sai como está.
  */
-export async function entregarAoIsr(resposta: Response): Promise<Response> {
+export async function entregarAoIsr(
+	caminho: string,
+	resposta: Response,
+): Promise<Response> {
+	if (ENDERECO_INTERNO.test(caminho)) {
+		console.error("[cache] A função não recebeu o endereço da página.");
+		return semGuardar(resposta);
+	}
 	const etiqueta = resposta.headers.get("Vercel-Cache-Tag");
 	if (!etiqueta) {
 		return resposta;
 	}
 	if (resposta.headers.get("Cache-Control") === "no-store") {
-		return new Response(resposta.body, {
-			status: 503,
-			headers: resposta.headers,
-		});
+		return semGuardar(resposta);
 	}
 	const contexto = (
 		globalThis as unknown as Record<symbol, ContextoDaVercel | undefined>
