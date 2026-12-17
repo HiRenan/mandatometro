@@ -13,16 +13,20 @@ const { routeRules, routes } = paginasNoIsr();
  * Para onde a Vercel manda um pedido: a chave da cópia no ISR ou a função. É o
  * roteamento da Build Output API: as rotas do site vêm antes das que o Nitro
  * gera, o `has` pede todas as condições e o `missing`, nenhuma. Cada condição
- * olha um parâmetro do endereço ou um cabeçalho. A função de cada página também
- * atende no endereço dela. O Nitro testa a página mais funda antes, e a chave só
- * leva os parâmetros do allowQuery: nenhum cabeçalho entra nela.
+ * olha um parâmetro do endereço ou um cabeçalho. O Nitro testa a página mais funda
+ * antes, e a chave só leva os parâmetros do allowQuery: nenhum cabeçalho entra nela.
+ *
+ * A função de cada página também atende no endereço dela. As rotas olham o caminho
+ * como ele veio, e a Vercel acha um arquivo também com o caminho escrito com % ou
+ * com a barra invertida. Aqui, ela acha a função do mesmo jeito.
  */
 function destino(
 	endereco: string,
 	metodo = "GET",
 	cabecalhos: Record<string, string> = {},
 ): string {
-	const { pathname, searchParams } = new URL(endereco, "https://example.com");
+	const [pathname = "", busca] = endereco.split("?");
+	const searchParams = new URLSearchParams(busca);
 	const recebidos = { query: searchParams, header: new Headers(cabecalhos) };
 	const tem = ({
 		type,
@@ -51,7 +55,7 @@ function destino(
 			return "função";
 		}
 	}
-	if (pathname.endsWith("-isr")) {
+	if (decodeURIComponent(pathname).endsWith("-isr")) {
 		return "a função do ISR, pelo endereço dela";
 	}
 	const regras = Object.entries(routeRules).sort(
@@ -175,6 +179,9 @@ describe("o que vai direto para a função, sem cópia guardada", () => {
 		`${FICHA}?pagina=2&__isr_route=/parlamentares`,
 		"/parlamentares-isr?__isr_route=/parlamentares",
 		"/votacoes/[id]-isr?__isr_route=/votacoes/1946",
+		"/%70arlamentares-isr?__isr_route=/parlamentares",
+		"/%76otacoes/%5Bid%5D-isr?__isr_route=/votacoes/1946",
+		"/votacoes\\[id]-isr?__isr_route=/votacoes/1946",
 	])("o endereço interno do Nitro, como em %s", (endereco) => {
 		expect(destino(endereco)).toBe("função");
 	});

@@ -63,10 +63,14 @@ const emQualquerCaixa = (nome: string) =>
  *   vindo de fora, poderia guardar uma página no lugar de outra;
  * - o x-now-route-matches, o cabeçalho com que a Vercel passa essa mesma escolha.
  *   O Nitro obedece a ele antes do endereço, e nenhum cabeçalho entra na chave da
- *   cópia. A Vercel não documenta se apaga o que vem de fora.
+ *   cópia. A Vercel não documenta se apaga o que vem de fora;
+ * - o caminho escrito de outro jeito, com % ou com a barra invertida. A Vercel
+ *   compara as rotas com o caminho como ele veio, mas acha o arquivo assim mesmo:
+ *   /%70arlamentares-isr poderia chegar à função do ISR por fora das outras regras.
  */
 export function paginasNoIsr() {
 	const paginas = Object.entries(PAGINAS);
+	const escritoDeOutroJeito: Rota = { src: "^/.*[%\\\\].*$", dest: FUNCAO };
 	const foraDaForma: Rota = {
 		src: `^/(?!(?:${NA_FORMA})$)(?:${emQualquerCaixa("parlamentares")}|${emQualquerCaixa("votacoes")})(?:[-/].*)?$`,
 		caseSensitive: true,
@@ -112,6 +116,7 @@ export function paginasNoIsr() {
 			]),
 		),
 		routes: [
+			escritoDeOutroJeito,
 			foraDaForma,
 			semSerGet,
 			comOParametroInterno,
