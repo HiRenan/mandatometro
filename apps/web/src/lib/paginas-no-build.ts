@@ -118,13 +118,18 @@ export function nitroDaVercel(raiz: string, ambiente: string | undefined) {
 		vercel: {
 			config: {
 				version: 3,
-				routes: cabecalhos
-					? paginas.map((pagina) => ({
-							src: `^${pagina}$`,
-							headers: cabecalhos,
-							continue: true,
-						}))
-					: [],
+				routes: [
+					// A Vercel serviria o mesmo arquivo em /trilhas e em /trilhas/. A
+					// função do Nitro redireciona o segundo para o primeiro.
+					{ src: "^/.+/$", dest: "/__server" },
+					...(cabecalhos
+						? paginas.map((pagina) => ({
+								src: `^${pagina}$`,
+								headers: cabecalhos,
+								continue: true,
+							}))
+						: []),
+				],
 			},
 		},
 	} satisfies NitroConfig;

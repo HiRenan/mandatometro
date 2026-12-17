@@ -2,6 +2,7 @@ import {
 	cpSync,
 	existsSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -68,7 +69,7 @@ function copiaDoConteudo(): string {
 describe("paginasDoConteudo", () => {
 	// O sitemap.xml lista as páginas públicas, e o teste dele confere a lista com
 	// o conteúdo (conteudo/arquivos-publicos.test.ts). O quiz e o quiz final
-	// ficam fora de lá.
+	// ficam fora de lá, e a página deles tem o caminho do arquivo.
 	it("tem as páginas do sitemap, menos as que leem a API, e os quizzes", () => {
 		const doSitemap = [
 			...readFileSync(
@@ -76,14 +77,23 @@ describe("paginasDoConteudo", () => {
 				"utf8",
 			).matchAll(/<loc>([^<]+)<\/loc>/g),
 		].map(([, endereco]) => new URL(endereco).pathname);
+		const quizzes = readdirSync(join(RAIZ_DO_SITE, "conteudo/trilhas"), {
+			encoding: "utf8",
+			recursive: true,
+		})
+			.filter((arquivo) => /\bquiz(?:-final)?\.md$/.test(arquivo))
+			.map(
+				(arquivo) =>
+					`/trilhas/${arquivo.replaceAll("\\", "/").replace(/\.md$/, "")}`,
+			);
 
+		expect(quizzes).not.toEqual([]);
 		expect(paginasDoConteudo(RAIZ_DO_SITE).sort()).toEqual(
 			[
 				...doSitemap.filter(
 					(caminho) => !["/parlamentares", "/edicoes"].includes(caminho),
 				),
-				"/trilhas/processo-legislativo/quiz",
-				"/trilhas/processo-legislativo/quiz-final",
+				...quizzes,
 			].sort(),
 		);
 	});
@@ -119,23 +129,40 @@ describe("paginasDoConteudo", () => {
 });
 
 describe("nitroDaVercel", () => {
+	const paginas = paginasDoConteudo(RAIZ_DO_SITE);
 	const naPrevia = nitroDaVercel(RAIZ_DO_SITE, "preview");
 	const naProducao = nitroDaVercel(RAIZ_DO_SITE, "production");
 
 	it("gera as páginas da lista, sem seguir os links delas, e para o build na falha", () => {
 		expect(naProducao.prerender).toEqual({
-			routes: paginasDoConteudo(RAIZ_DO_SITE),
+			routes: paginas,
 			crawlLinks: false,
 			failOnError: true,
 			autoSubfolderIndex: false,
 		});
 	});
 
+	// Sem a regra, a Vercel serviria o mesmo arquivo em /trilhas e em /trilhas/. A
+	// função manda o segundo para o primeiro.
+	it.each([
+		["na produção", naProducao],
+		["fora da produção", naPrevia],
+	])("%s, o endereço com a barra no fim vai para a função", (_, nitro) => {
+		const [regra] = nitro.vercel.config.routes;
+
+		expect(regra).toEqual({ src: "^/.+/$", dest: "/__server" });
+		const comBarra = new RegExp(regra.src);
+		expect(paginas.filter((pagina) => comBarra.test(pagina))).toEqual([]);
+		expect(paginas.filter((pagina) => !comBarra.test(`${pagina}/`))).toEqual([
+			"/",
+		]);
+	});
+
 	// Com o continue, a busca da Vercel segue da regra para os arquivos e, sem
 	// arquivo, para a função.
 	it("fora da produção, cada página gerada pede para não ser indexada", () => {
-		expect(naPrevia.vercel?.config?.routes).toEqual(
-			paginasDoConteudo(RAIZ_DO_SITE).map((pagina) => ({
+		expect(naPrevia.vercel.config.routes.slice(1)).toEqual(
+			paginas.map((pagina) => ({
 				src: `^${pagina}$`,
 				headers: { "X-Robots-Tag": "noindex" },
 				continue: true,
@@ -144,7 +171,7 @@ describe("nitroDaVercel", () => {
 	});
 
 	it("na produção, as páginas saem sem cabeçalho a mais", () => {
-		expect(naProducao.vercel?.config?.routes).toEqual([]);
+		expect(naProducao.vercel.config.routes.slice(1)).toEqual([]);
 	});
 
 	// O CI não faz o build da Vercel: sem o arquivo, só o deploy descobriria. A
