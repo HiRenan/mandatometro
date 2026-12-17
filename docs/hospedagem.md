@@ -183,7 +183,7 @@ O ISR guarda a cópia pelo prazo inteiro. A CDN guarda uma por região e pode de
 ### Atualizar antes do prazo
 
 1. Espere 10 minutos depois do fim da coleta. Antes disso, a API ainda pode responder com a cópia anterior, e a página nova ficaria com ela por mais 24 horas.
-2. Na pasta ligada ao projeto do site na Vercel, rode o comando e confirme. Ele vale para a produção e o `dev.`:
+2. Na pasta ligada ao projeto do site na Vercel, rode o comando e, se a CLI perguntar, confirme. Ele vale para a produção e o `dev.`:
 
    ```bash
    vercel cache invalidate --tag parlamentares,votacoes
