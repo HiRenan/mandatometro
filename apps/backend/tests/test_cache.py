@@ -7,12 +7,14 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from fastapi import APIRouter, FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
 from mandatometro import db
+from mandatometro.api.cache import CacheDasLeituras
 from mandatometro.config import config
 from mandatometro.db.modelos import Fonte, Mandato, Parlamentar, Votacao, Voto
 
@@ -69,6 +71,22 @@ def test_rota_fora_da_lista_nunca_ganha_cache_nem_com_sucesso(entrada, monkeypat
                 guardadas.add((metodo, rota.path_format))
     assert percorridas >= set(entrada.openapi()["paths"]) | PODE_GUARDAR
     assert guardadas == {("GET", caminho) for caminho in PODE_GUARDAR}
+
+
+def test_rota_nova_dentro_de_outro_roteador_nasce_sem_cache():
+    """O fim do caminho é o de uma leitura pública, mas o que está na conta é de uma pessoa."""
+    nova = APIRouter()
+    nova.get("/temas")(lambda: {"tema": "o da pessoa"})
+    contas = APIRouter(prefix="/contas")
+    contas.include_router(nova)
+    app = FastAPI()
+    app.include_router(contas)
+    app.add_middleware(CacheDasLeituras)
+
+    resposta = TestClient(app).get("/contas/temas")
+
+    assert resposta.status_code == 200
+    assert NA_CDN not in resposta.headers
 
 
 def test_leitura_com_sucesso_fica_dez_minutos_na_cdn_e_nada_no_navegador(cliente, sessao):
