@@ -173,13 +173,22 @@ def test_retry_after_e_limite_de_espera(monkeypatch, limite_tentativas):
 
 def test_retry_after_numa_resposta_200_nao_atrasa_alem_do_intervalo(monkeypatch):
     # A Câmara manda Retry-After: 30 em toda resposta, inclusive nas 200 (medido na #414).
-    pausas = []
-    monkeypatch.setattr("mandatometro.coleta.http.time.sleep", pausas.append)
-    monkeypatch.setattr("mandatometro.coleta.http.time.monotonic", lambda: 10.0)
+    pausas, relogio = [], [10.0]
+
+    def dormir(segundos):
+        pausas.append(segundos)
+        relogio[0] += segundos
+
+    monkeypatch.setattr("mandatometro.coleta.http.time.sleep", dormir)
+    monkeypatch.setattr("mandatometro.coleta.http.time.monotonic", lambda: relogio[0])
+    pedidos = []
 
     def atender(req):
+        pedidos.append(req.url.path)
         if req.url.path == "/robots.txt":
             return httpx2.Response(404, headers={"Retry-After": "30"})
+        if pedidos.count("/api/v2/votacoes/1-2") == 1:
+            return httpx2.Response(503, headers={"Retry-After": "3"})
         return httpx2.Response(200, json={"dados": []}, headers={"Retry-After": "30"})
 
     with ClienteHttp(
@@ -187,10 +196,13 @@ def test_retry_after_numa_resposta_200_nao_atrasa_alem_do_intervalo(monkeypatch)
     ) as http:
         for caminho in ("/votacoes/1-1", "/votacoes/1-1/votos", "/proposicoes/1"):
             http.obter_json(caminho)
+        # Nas 200, só o intervalo de 0,2 s entre os inícios, nunca os 30 s.
+        assert pausas == [0.2, 0.2, 0.2]
+        # Num 503, o Retry-After continua valendo antes da nova tentativa.
+        http.obter_json("/votacoes/1-2")
 
-    # Robots e três consultas: só o intervalo de 0,2 s entre os inícios, nunca os 30 s.
-    assert pausas == [0.2, 0.2, 0.2]
-    assert (http.chamadas, http.tentativas_extras) == (4, 0)
+    assert pausas == [0.2, 0.2, 0.2, 0.2, 3.0]
+    assert (http.chamadas, http.tentativas_extras) == (6, 1)
 
 
 def test_erro_permanente_e_json_invalido_nao_vazam_resposta():
