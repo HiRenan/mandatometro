@@ -7,6 +7,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from mandatometro.coleta import LIMITE_CAMARA_COM_OPCIONAIS_S, LIMITE_COLETA_COM_OPCIONAIS_S
+
 WORKFLOWS = Path(__file__).resolve().parents[3] / ".github" / "workflows"
 
 
@@ -54,6 +56,7 @@ def avaliar(expressao, evento, branch, **variaveis):
                 simular=variaveis.get("simular", False), refazer=variaveis.get("refazer", False)
             ),
             "secrets": SimpleNamespace(LLM_API_KEY=variaveis.get("LLM_API_KEY", "")),
+            "matrix": SimpleNamespace(casa=variaveis.get("casa", "")),
         },
     )
 
@@ -96,6 +99,25 @@ def test_coleta_separa_codigo_banco_e_concorrencia(evento, branch, ambiente, ref
     assert job["strategy"]["fail-fast"] == "false"
     assert job["strategy"]["max-parallel"] == "1"
     assert set(job["strategy"]["matrix"]["casa"]) == {"camara", "senado"}
+
+
+@pytest.mark.parametrize("evento,branch", [("schedule", "develop"), ("workflow_dispatch", "main")])
+@pytest.mark.parametrize("casa,limite", [("camara", 120), ("senado", 30)])
+def test_so_a_camara_ganha_120_minutos_de_job(evento, branch, casa, limite):
+    job = ler("coleta.yml")["jobs"]["coletar"]
+    assert avaliar(job["timeout-minutes"], evento, branch, casa=casa) == limite
+
+
+def test_duas_tentativas_da_camara_cabem_no_job_e_o_senado_segue_igual():
+    job = ler("coleta.yml")["jobs"]["coletar"]
+    camara, senado = (
+        avaliar(job["timeout-minutes"], "schedule", "develop", casa=casa) * 60
+        for casa in ("camara", "senado")
+    )
+    # A agenda espera dois minutos antes da nova tentativa; a reserva cobre preparo e conferência.
+    espera, reserva = 2 * 60, 5 * 60
+    assert 2 * LIMITE_CAMARA_COM_OPCIONAIS_S + espera + reserva <= camara
+    assert (LIMITE_COLETA_COM_OPCIONAIS_S, senado) == (25 * 60, 30 * 60)
 
 
 @pytest.mark.parametrize("branch,ambiente", [("main", "producao"), ("develop", "desenvolvimento")])

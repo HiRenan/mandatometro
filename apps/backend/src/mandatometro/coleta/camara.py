@@ -3,6 +3,7 @@
 import argparse
 import logging
 import re
+import sys
 import time
 from collections import defaultdict
 from collections.abc import Callable
@@ -14,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from mandatometro.coleta import LIMITE_COLETA_COM_OPCIONAIS_S
+from mandatometro.coleta import LIMITE_CAMARA_COM_OPCIONAIS_S
 from mandatometro.coleta.cli import (
     adicionar_argumentos_de_preenchimento,
     adicionar_argumentos_periodo,
@@ -54,8 +55,11 @@ BASE = "https://dadosabertos.camara.leg.br/api/v2"
 PUBLICA = "https://www.camara.leg.br"
 ID_PLENARIO = 180
 LIMITE_TEMAS_S = 4 * 60
+AVISO_A_CADA = 50
 logger = logging.getLogger(__name__)
 FALHAS = (ErroColeta, ValueError, KeyError, TypeError, SQLAlchemyError)
+
+type Progresso = Callable[[str], None]
 
 
 class _VotacaoIndisponivel(ErroColeta):
@@ -532,25 +536,54 @@ class _Coleta:
         return votacao_id, id_evento
 
 
+def _tempo(segundos: float) -> str:
+    minutos, resto = divmod(int(segundos), 60)
+    return f"{minutos} min {resto:02d} s"
+
+
+def _andamento(resumo: ResumoColeta, feitas: int, total: int) -> str:
+    return (
+        f"{feitas} de {total} votações ({resumo.votacoes} gravadas, "
+        f"{len(resumo.indisponiveis_na_fonte)} indisponíveis, "
+        f"{len(resumo.falhas_votacoes)} com falha, {resumo.votos} votos)"
+    )
+
+
 def coletar(
     inicio: date,
     fim: date,
     *,
     http: ClienteHttp,
     criar_sessao: Callable[[], Session],
+    progresso: Progresso | None = None,
 ) -> ResumoColeta:
-    """Reconsulta o período; falha isolada preserva a unidade anterior e não bloqueia as outras."""
+    """Reconsulta o período; falha isolada preserva a unidade anterior e não bloqueia as outras.
+
+    O progresso recebe só contagens e tempo: é o que fica no log de um job cortado no meio.
+    """
     if inicio > fim:
         raise ValueError("O início não pode ser posterior ao fim.")
     coleta = _Coleta(inicio, fim, http, criar_sessao)
     resumo = coleta.resumo
     comeco = time.monotonic()
+
+    def avisar(texto: str) -> None:
+        if progresso is not None:
+            decorrido = _tempo(time.monotonic() - comeco)
+            progresso(f"Câmara: {texto}; {http.chamadas} chamadas; {decorrido}.")
+
+    avisar(f"coleta de {inicio.isoformat()} a {fim.isoformat()} iniciada")
     sessoes: VotacoesPorSessao = defaultdict(list)
+    ids: list[str] = []
+    feitas = 0
     try:
         coleta.deputados()
+        avisar(f"deputados em exercício: {resumo.parlamentares}")
         ids = coleta.listar_votacoes()
+        avisar(f"votações na lista: {len(ids)}")
         consecutivas = 0
         for identificador in ids:
+            feitas += 1
             try:
                 votacao_id, id_evento = coleta.gravar_votacao(identificador)
             except _VotacaoIndisponivel as erro:
@@ -569,6 +602,8 @@ def coletar(
             else:
                 sessoes[id_evento].append(votacao_id)
                 consecutivas = 0
+            if feitas % AVISO_A_CADA == 0 or feitas == len(ids):
+                avisar(_andamento(resumo, feitas, len(ids)))
     except FALHAS as erro:
         resumo.completa = False
         resumo.erro = (
@@ -577,6 +612,7 @@ def coletar(
             else "Falha na estrutura da fonte ou na gravação."
         )
         logger.error("Coleta interrompida: %s", resumo.erro)
+        avisar(f"coleta interrompida em {_andamento(resumo, feitas, len(ids))}")
     coletar_videos(
         resumo,
         sessoes,
@@ -584,18 +620,35 @@ def coletar(
         abrir_sessao=criar_sessao,
         consultar=_video_evento,
         comeco_coleta=comeco,
+        limite_s=LIMITE_CAMARA_COM_OPCIONAIS_S,
+    )
+    videos = resumo.videos
+    consultadas = videos.sessoes_com_video + videos.sessoes_sem_video + videos.urls_recusadas
+    avisar(
+        f"vídeos de {consultadas} sessões ({videos.falhas_sessoes} com falha, "
+        f"{videos.sessoes_nao_consultadas} não consultadas)"
     )
     coletar_temas(
         resumo,
         sorted(coleta.proposicoes_gravadas),
         http=http,
         abrir_sessao=criar_sessao,
-        prazo=min(time.monotonic() + LIMITE_TEMAS_S, comeco + LIMITE_COLETA_COM_OPCIONAIS_S),
+        prazo=min(time.monotonic() + LIMITE_TEMAS_S, comeco + LIMITE_CAMARA_COM_OPCIONAIS_S),
+    )
+    temas = resumo.temas
+    avisar(
+        f"temas de {len(coleta.proposicoes_gravadas)} proposições ({temas.falhas_consulta} com "
+        f"falha, {temas.proposicoes_nao_consultadas} não consultadas)"
     )
     resumo.chamadas = http.chamadas
     resumo.tentativas_extras = http.tentativas_extras
     resumo.duracao_s = round(time.monotonic() - comeco, 2)
     return resumo
+
+
+def _mostrar_progresso(texto: str) -> None:
+    # O Actions publica o stderr na hora, mesmo quando cancela o job; o resumo só sai no fim.
+    print(texto, file=sys.stderr, flush=True)
 
 
 def registrar_comando(casas) -> None:
@@ -624,7 +677,13 @@ def registrar_comando(casas) -> None:
                     consultar=_video_evento,
                 )
             else:
-                resumo = coletar(inicio, fim, http=http, criar_sessao=sessao_do_banco)
+                resumo = coletar(
+                    inicio,
+                    fim,
+                    http=http,
+                    criar_sessao=sessao_do_banco,
+                    progresso=_mostrar_progresso,
+                )
         mostrar_resumo(resumo)
         return 0 if resumo.completa else 1
 
