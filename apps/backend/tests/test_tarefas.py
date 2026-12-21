@@ -104,6 +104,28 @@ def test_agenda_repete_so_divergencia_uma_vez(tarefa, monkeypatch, codigo, confe
     assert chamadas[0] == chamadas[-1]
 
 
+def test_agenda_cancelada_deixa_no_log_o_progresso_da_camara(tarefa, monkeypatch, capsys):
+    monkeypatch.setenv("DATABASE_URL", "banco-ficticio")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("ULTIMA_AGENDA", "2026-12-16T17:14:35Z")
+    linha = "Câmara: 50 de 948 votações (48 gravadas, 2 indisponíveis, 0 com falha, 0 votos)"
+
+    def coletar(inicio, fim, **kwargs):
+        kwargs["progresso"](linha)
+        # O Actions interrompe o processo quando o job passa do limite.
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("mandatometro.coleta.camara.coletar", coletar)
+    anterior = logging.root.manager.disable
+    with pytest.raises(KeyboardInterrupt):
+        tarefa(["coletar", "camara"])
+
+    assert logging.root.manager.disable == anterior
+    saida = capsys.readouterr()
+    # O resumo do stdout só sai no fim; o progresso no stderr chega ao log antes do corte.
+    assert (saida.out, saida.err) == ("", linha + "\n")
+
+
 def test_coleta_sem_datas_usa_a_janela_existente(tarefa, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "banco-ficticio")
     recebidos = []

@@ -42,7 +42,9 @@ jobs:
           (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')) }}
     name: Coletar ${{ matrix.casa }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Com as 908 votações de 16/12/2026, a projeção da Câmara no runner é de 36 a 45 minutos (#414).
+    # Os 120 minutos comportam a segunda tentativa da agenda. O Senado leva cerca de 1 minuto.
+    timeout-minutes: ${{ matrix.casa == 'camara' && 120 || 30 }}
     environment: ${{ (github.event_name == 'schedule' || github.ref == 'refs/heads/main') && 'producao' || 'desenvolvimento' }}
     strategy:
       fail-fast: false

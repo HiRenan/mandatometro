@@ -35,6 +35,7 @@ As verificações adicionais da agenda estão em [Hospedagem](hospedagem.md#como
 - **Ordem das regras no Python 3.13.5.** O `RobotFileParser.can_fetch` usado pela base decide pela primeira regra que casa. A RFC 9309 determina o uso da regra mais específica. As respostas atuais de Câmara e Senado ao `robots.txt` tornam a diferença inócua, como anotado na revisão do PR #238. [RFC 9309, seção 2.2.2](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.2).
 - As respostas da Câmara e do Senado são UTF-8, e nenhuma das duas declara o charset no `content-type` (as duas mandam `application/json`): decodifique explicitamente como UTF-8, ou os acentos embaralham no Windows.
 - As chamadas de cada coleta rodam em sequência.
+- **Ritmo e `Retry-After` da Câmara.** Em 21/12/2026, as 736 respostas medidas da API da Câmara traziam `Retry-After: 30`, inclusive as 200 e as 404, sem `ETag`, `Last-Modified` ou `Cache-Control`. O cliente só segue esse cabeçalho em 408, 429 e 5xx. Nas outras respostas vale o intervalo de 0,2 s entre os inícios das chamadas, que deu 4,8 chamadas por segundo na medição.
 - Veja a [regra de fonte dos dados coletados](#fonte-dos-dados-coletados).
 
 ### Fonte dos dados coletados
@@ -44,7 +45,7 @@ As verificações adicionais da agenda estão em [Hospedagem](hospedagem.md#como
 ### Pegadinhas e saída da coleta
 
 - **Completude da paginação da Câmara:** as páginas precisam ser consecutivas desde a primeira, e o maior `last` anunciado continua valendo se uma página seguinte o omitir. Um salto ou fim antecipado torna a execução parcial (saída 1); a coleção incompleta não chega à gravação nem à reconciliação de exercício ou votos, preservando os dados anteriores da unidade.
-- **Saída das coletas:** histórico de mandatos indisponível (404/410) entra no resumo como `mandatos:parlamentar_id=<id interno>`, uma vez e só após confirmar a gravação; o caminho com o código público fica apenas no cache privado da execução. Para investigar, consulte `parlamentar.id_externo` pelo id interno informado. Processos do Senado e votações da Câmara podem manter seus ids públicos, pois não identificam pessoas. No Actions, `scripts/tarefas.py` suprime os logs durante a coleta e imprime só o resumo, com mensagens fixas para erros de configuração ou inesperados.
+- **Saída das coletas:** histórico de mandatos indisponível (404/410) entra no resumo como `mandatos:parlamentar_id=<id interno>`, uma vez e só após confirmar a gravação; o caminho com o código público fica apenas no cache privado da execução. Para investigar, consulte `parlamentar.id_externo` pelo id interno informado. Processos do Senado e votações da Câmara podem manter seus ids públicos, pois não identificam pessoas. No Actions, `scripts/tarefas.py` suprime os logs durante a coleta e imprime só o resumo, com mensagens fixas para erros de configuração ou inesperados. A coleta da Câmara também escreve no stderr linhas de andamento, só com contagens e tempo, que chegam ao log mesmo quando o job é cancelado. [Recuperar os dias de uma coleta cortada](hospedagem.md#recuperar-os-dias-de-uma-coleta-cortada).
 
 ## As duas APIs lado a lado
 
@@ -146,7 +147,7 @@ Cada pedido ao detalhe ou à lista usa os votos confirmados no banco até a prim
 /votacoes?idOrgao=180&dataInicio=2026-11-03&dataFim=2026-11-07&itens=100&ordem=DESC&ordenarPor=dataHoraRegistro
 ```
 
-`idOrgao=180` é o Plenário. A semana de 03 a 07/11/2026 teve 27 votações.
+`idOrgao=180` é o Plenário. A semana de 03 a 07/11/2026 teve 27 votações. Em 21/12/2026, a lista de 13 a 20/12 trouxe 948 votações em 10 páginas, das quais 908 de 16/12, e 42 delas responderam 404 no detalhe. O tempo dessa coleta está em [Recuperar os dias de uma coleta cortada](hospedagem.md#recuperar-os-dias-de-uma-coleta-cortada).
 
 **Período:** a [documentação oficial](https://dadosabertos.camara.leg.br/api/v2/api-docs) exige que `dataInicio` e `dataFim`, quando enviados juntos, pertençam ao mesmo ano. A coleta divide intervalos maiores por ano. `dataFim` corta à meia-noite: em 16/11/2026, consultar de 14/10 a 14/10 retornou zero votações; até 15/10 retornou as cinco de 14/10. Para incluir o último dia inteiro, o conector pede o dia seguinte e filtra pela data solicitada. Se o trecho termina em 31/12, omite `dataFim`: só `dataInicio` consulta até o fim daquele ano, segundo a documentação.
 
@@ -574,7 +575,7 @@ Só é aceito `https://www.youtube.com/watch?v=<id>`, com 11 caracteres ASCII en
 
 Cada par `(casa, id_externo)` de `video_sessao` tem uma fonte própria, com a URL da sessão consultada e a hora da coleta. As votações da sessão compartilham o registro. Falha na consulta mantém a votação e, se já houver, a observação anterior. Link ausente ou fora do formato fica nulo na coleta normal. O resumo `videos` conta votações sem sessão, sessões com vídeo, sessões sem endereço, URLs recusadas, falhas na consulta ou gravação e votações vinculadas com vídeo.
 
-Na coleta normal das duas Casas, as consultas ao detalhe das sessões param após duas falhas temporárias seguidas ou ao esgotar o prazo. Elas têm até quatro minutos, dentro dos primeiros 25 minutos da coleta de cada Casa. O prazo cobre a requisição inteira, da abertura da conexão à leitura do corpo. Se vence durante o handshake TLS, o cliente fecha a conexão TCP antes de devolver o controle à etapa. O resumo conta as sessões que ficaram sem consulta em `videos.sessoes_nao_consultadas`, inclusive quando o `Retry-After` impede o envio do GET. Uma tentativa de consulta interrompida pelo prazo entra em `videos.falhas_sessoes`. A próxima rodada ou o modo `--somente-videos` pode preencher os vídeos pendentes.
+Na coleta normal das duas Casas, as consultas ao detalhe das sessões param após duas falhas temporárias seguidas ou ao esgotar o prazo. Elas têm até quatro minutos, dentro dos primeiros 55 minutos da coleta na Câmara e 25 no Senado. O prazo cobre a requisição inteira, da abertura da conexão à leitura do corpo. Se vence durante o handshake TLS, o cliente fecha a conexão TCP antes de devolver o controle à etapa. O resumo conta as sessões que ficaram sem consulta em `videos.sessoes_nao_consultadas`, inclusive quando o `Retry-After` impede o envio do GET. Uma tentativa de consulta interrompida pelo prazo entra em `videos.falhas_sessoes`. A próxima rodada ou o modo `--somente-videos` pode preencher os vídeos pendentes.
 
 O modo `--somente-videos` usa o período dos comandos de coleta e procura só votações sem vídeo. Na Câmara, extrai o id da página oficial gravada na fonte da votação. No Senado, consulta `/votacao` para cruzar `codigoSessaoVotacao` e `codigoSessao`. O preenchimento registra somente observações com link válido. Retorna código 1 em falha de consulta ou gravação, preservando os vínculos já confirmados para a próxima rodada.
 
@@ -647,7 +648,7 @@ O resumo `temas` distingue proposições com tema, proposições sem classifica�
 
 Os códigos temáticos são aceitos como inteiros positivos ou texto com os dígitos de 0 a 9. Código malformado conta como falha da consulta e preserva os temas anteriores. No Senado, o código é validado e o caminho decide o tema.
 
-Na coleta normal da Câmara, a etapa dos temas para após duas falhas temporárias seguidas ou ao esgotar o prazo das consultas. As consultas de tema têm até quatro minutos, dentro dos primeiros 25 minutos da coleta. O resumo conta as proposições restantes em `proposicoes_nao_consultadas`. Uma nova coleta pode consultar essas proposições. O modo `--somente-temas` também pode consultar as que ainda estão sem tema.
+Na coleta normal da Câmara, a etapa dos temas para após duas falhas temporárias seguidas ou ao esgotar o prazo das consultas. As consultas de tema têm até quatro minutos, dentro dos primeiros 55 minutos da coleta. O resumo conta as proposições restantes em `proposicoes_nao_consultadas`. Uma nova coleta pode consultar essas proposições. O modo `--somente-temas` também pode consultar as que ainda estão sem tema.
 
 Uma votação expõe a união dos temas de suas proposições afetadas, na ordem do catálogo, em `temas: [{id, nome}]`. A lista vem vazia quando não há tema. O campo aparece em `GET /votacoes/{id}`, nos votos de `GET /parlamentares/{id}/votos` e nos fatos públicos das votações em `GET /edicoes/{id}`. Nos votos do parlamentar, `?tema=saude` filtra os registros antes da contagem e da paginação. Id de tema inválido responde 422 com `dados_invalidos`. `GET /temas` lista o catálogo.
 

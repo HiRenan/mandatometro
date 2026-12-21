@@ -82,13 +82,14 @@ Após a coleta, a agenda compara os totais de votações e votos do intervalo co
 resumo da Casa e confere se esses registros e os mandatos em exercício têm fontes
 consultadas desde o início da tentativa. Zero votações é válido se o banco também
 estiver vazio naquele intervalo. Uma divergência provoca uma única repetição da
-Casa após dois minutos, dentro do limite de 30 minutos do job. Se o coletor
+Casa após dois minutos, dentro do limite do job: 120 minutos na Câmara e 30 no Senado. Se o coletor
 informar falha, valem as tentativas do cliente HTTP e a recuperação na próxima
 agenda. Uma votação que sai da fonte pode exigir revisão manual. A conferência
 não apaga registros antigos.
 
 Em caso de falha, confira os dois jobs e compare as datas no painel de números.
-Se necessário, reponha o intervalo pela execução manual na `main`. A reposição
+Se necessário, reponha o intervalo pela execução manual na `main`, como em
+[Recuperar os dias de uma coleta cortada](#recuperar-os-dias-de-uma-coleta-cortada). A reposição
 manual não apaga o alerta da agenda. Confira a próxima execução diária e rode o monitor.
 Um job verde não garante que a fonte publicou dados novos. Se o próprio agendador
 do GitHub parar, o monitor também pode atrasar.
@@ -110,15 +111,35 @@ do GitHub parar, o monitor também pode atrasar.
 
 Sem o secret da URL direta, a migration no push mostra um aviso e pula antes de instalar dependências. Um disparo manual sem segredo falha, para não parecer que criou tabelas. A coleta diária fica pulada enquanto a variável não for `true`; depois de ligada, uma configuração ausente ou coleta parcial falha. Não há credenciais de produção nos testes de PR.
 
-As duas Casas rodam uma por vez, com até 30 minutos cada, e a segunda é tentada mesmo se a primeira falhar. Coleta, agenda de sábado, migration e envio compartilham a fila `banco-producao` ou `banco-desenvolvimento`. `cancel-in-progress: false` deixa terminar quem já começou, e `queue: max` preserva até 100 execuções pendentes. A ordem pelo horário do push pode variar. Falha ou cancelamento pede conferir o último sucesso e, se necessário, disparar a migration de reserva. O cron pode atrasar ou ser descartado. Em repositório público, fica inativo após 60 dias sem atividade. [Concorrência](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [agendamento](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+As duas Casas rodam uma por vez, a Câmara com até 120 minutos e o Senado com até 30, e a segunda é tentada mesmo se a primeira falhar. Coleta, agenda de sábado, migration e envio compartilham a fila `banco-producao` ou `banco-desenvolvimento`. `cancel-in-progress: false` deixa terminar quem já começou, e `queue: max` preserva até 100 execuções pendentes. A ordem pelo horário do push pode variar. Falha ou cancelamento pede conferir o último sucesso e, se necessário, disparar a migration de reserva. O cron pode atrasar ou ser descartado. Em repositório público, fica inativo após 60 dias sem atividade. [Concorrência](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [agendamento](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
 Para recuperar uma lacuna maior, preencha **inicio e fim juntos**, em `AAAA-MM-DD`, no disparo manual da coleta. Sem datas, valem os sete dias completos anteriores em Brasília. O deploy da Vercel não espera o Actions. Na hospedagem, siga as [convenções de migrations](../AGENTS.md#conventions). Não há migration na importação, no build ou na requisição da API.
+
+### Recuperar os dias de uma coleta cortada
+
+Em 16/12/2026, o Plenário da Câmara teve 908 votações num dia. A coleta de 13 a 20/12 fez cerca de 2.700 chamadas, e quatro agendas seguidas passaram dos 30 minutos e foram canceladas (#414). No runner, a Câmara leva uns 7 minutos fixos, com os deputados e a lista, mais cerca de 2 segundos por votação. Essa semana fica entre 36 e 45 minutos por tentativa. Por isso o job da Câmara tem 120 minutos, que comportam a repetição depois de uma divergência. Os vídeos e os temas da Câmara fecham em 55 minutos desde o início da coleta. O Senado continua com 30 minutos de job e 25 para os vídeos.
+
+Durante a coleta da Câmara, o passo mostra no log linhas de andamento como esta:
+
+```text
+Câmara: 450 de 948 votações (430 gravadas, 20 indisponíveis, 0 com falha, 2101 votos); 1023 chamadas; 15 min 02 s.
+```
+
+Elas saem no início, depois dos deputados e da lista, a cada 50 votações, no fim das votações, numa interrupção e depois dos vídeos e dos temas. Trazem só contagens e tempo, sem nome, id de pessoa ou endereço. O resumo JSON continua saindo só no fim. Num job cancelado, a última linha mostra até onde a coleta chegou.
+
+As votações gravadas antes do corte ficam no banco, uma transação por votação, mas a execução cortada não conta como agenda com sucesso. Para recuperar os dias pendentes:
+
+1. No passo **Coletar** do job cancelado, veja o período coletado e a última linha de andamento.
+2. Em **Actions → Coletar Congresso → Run workflow**, escolha **main** e preencha `inicio` e `fim` com os dias pendentes. Divida um período muito cheio em janelas, calculando os 7 minutos fixos e os 2 segundos por votação.
+3. Confira `completa: true` e os totais no resumo da Câmara.
+
+A coleta manual na `main` recupera os dados, mas o alarme de 48 horas só volta ao verde com a próxima agenda bem-sucedida: o monitor olha só as execuções do evento `schedule`. A coleta manual também não encurta o período da próxima agenda, que volta até o dia da última agenda bem-sucedida. A agenda usa o YAML da `develop` e o código da `main`, então uma correção do limite ou da coleta precisa estar nas duas branches para valer na agenda.
 
 ### Preencher vídeos das sessões
 
 Depois de aplicar a migration `0012` e publicar a API, abra **Actions → Coletar Congresso → Run workflow**. Escolha **main** para produção ou **develop** para desenvolvimento. Informe `inicio` e `fim` do período que quer preencher e marque **Somente vídeos**, desmarcado por padrão. A agenda diária segue com a coleta completa.
 
-Na coleta normal, as consultas de vídeo têm até quatro minutos, dentro dos primeiros 25 minutos da coleta de cada Casa, e param após duas falhas temporárias seguidas. Esse tempo inclui a abertura da conexão e a leitura integral das respostas. Se o prazo vence durante o handshake TLS, o cliente fecha a conexão e a coleta segue para o resumo.
+Na coleta normal, as consultas de vídeo têm até quatro minutos, dentro dos primeiros 55 minutos da coleta na Câmara e 25 no Senado, e param após duas falhas temporárias seguidas. Esse tempo inclui a abertura da conexão e a leitura integral das respostas. Se o prazo vence durante o handshake TLS, o cliente fecha a conexão e a coleta segue para o resumo.
 
 Confira os campos `videos` nos dois resumos e `url_video` na edição publicada e em uma votação com registro oficial. Se uma consulta falhar ou `videos.sessoes_nao_consultadas` for maior que zero, repita com as mesmas datas. O modo volta às votações sem vídeo e usa a mesma fila e credenciais do banco da coleta.
 
@@ -258,7 +279,7 @@ A carga roda por disparo manual e pode ser repetida quando o Banco Central publi
 
 ## Ativar e recuperar a agenda de sábado
 
-**Preparar edição de sábado** coleta a legislação federal pelo Senado, coleta os destaques do Diário Oficial pelo Firecrawl e prepara o rascunho, nessa ordem e no mesmo banco. A rodada tem até 60 minutos. O horário de **04h47 de Brasília** reserva uma hora para a coleta das duas Casas, que começa às 03h17, mais 30 minutos de folga. Se a coleta diária ainda ocupar a fila, a agenda espera a sua vez.
+**Preparar edição de sábado** coleta a legislação federal pelo Senado, coleta os destaques do Diário Oficial pelo Firecrawl e prepara o rascunho, nessa ordem e no mesmo banco. A rodada tem até 60 minutos. O horário de **04h47 de Brasília** reserva uma hora para a coleta das duas Casas, que começa às 03h17, mais 30 minutos de folga. Numa semana cheia, a Câmara pode passar desse tempo. Se a coleta diária ainda ocupar a fila, a agenda espera a sua vez.
 
 Os três comandos usam os sete dias completos anteriores ao sábado, inclusive quando a fila atrasa a agenda até domingo. Em **21/11/2026**, o recorte vai de **14 a 20/11**, inclusive. A edição revisada deve ser publicada antes do envio de **22/11 às 10h37**. Nesse domingo o envio procura publicações desde **16/11 à meia-noite**, no fuso de Brasília, usando a data de publicação da edição.
 
@@ -374,7 +395,7 @@ Fora da Vercel, como no Docker, defina o `APP_BASE_URL` com o endereço do site 
 | --- | --- | --- |
 | Vercel Hobby | Python: 500 MB; função até 300 s (a nossa pede 30 s). Site e API compartilham 4 h de CPU ativa, 360 GB-h, 1 milhão de invocações, 1 milhão de leituras e 200 mil escritas do ISR por mês | Pode suspender os deployments; não há upgrade autorizado |
 | Cada projeto Neon Free | 1 GB, 100 CU-h/mês, 5 GB de saída/mês; pausa após 5 min sem uso | Compute/transferência esgotados suspendem conexões; armazenamento cheio impede operações que aumentam o espaço |
-| GitHub Actions | Runner Ubuntu padrão gratuito neste repositório público; limite geral de 6 h por job | Os tetos são de 30 min para coleta diária e envio, 60 min para a agenda de sábado e 10 min para migration |
+| GitHub Actions | Runner Ubuntu padrão gratuito neste repositório público; limite geral de 6 h por job | Os tetos são de 120 min para a coleta diária da Câmara, 30 min para a do Senado e o envio, 60 min para a agenda de sábado e 10 min para migration |
 
 O Neon estima despertar em centenas de milissegundos, sem garantia da resposta completa ao navegador. Não mantenha um ping para impedir a pausa. A medição local de 09–15/11 deu 824 KiB nas tabelas da coleta e cerca de 100 MiB/ano pela extrapolação com recoletas; aquela semana não tinha votos individuais da Câmara. Confira o uso real antes de ampliar a carga. [Hobby](https://vercel.com/docs/plans/hobby), [excedentes da Vercel](https://vercel.com/docs/functions/usage-and-pricing), [Neon Free](https://neon.com/docs/introduction/plans), [pausa](https://neon.com/docs/introduction/scale-to-zero), [Actions: cobrança](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [limites](https://docs.github.com/en/actions/reference/limits).
 
