@@ -1,6 +1,9 @@
 """O conector inteiro contra respostas gravadas, num banco isolado, sem rede."""
 
 import json
+import re
+import time
+from collections import Counter
 from contextlib import nullcontext
 from copy import deepcopy
 from datetime import date
@@ -56,6 +59,7 @@ def executar(
     interceptar=None,
     saida_esperada=None,
     somente_videos=False,
+    progresso=None,
 ):
     caminhos = []
 
@@ -84,7 +88,8 @@ def executar(
             return Session(bind=conexao, join_transaction_mode="create_savepoint")
 
         if saida_esperada is None and not somente_videos:
-            resumo = coletar(inicio, fim, http=http, criar_sessao=criar_sessao)
+            opcoes = {} if progresso is None else {"progresso": progresso}
+            resumo = coletar(inicio, fim, http=http, criar_sessao=criar_sessao, **opcoes)
         else:
             argumentos = [
                 "coleta",
@@ -558,3 +563,149 @@ def test_votos_malformados_nao_viram_lista_vazia(sessao, roteiro):
     resumo, _ = executar(sessao, roteiro)
     assert not resumo.completa and resumo.falhas_votacoes == ["2236186-60"]
     assert contar(sessao, Voto) == 429
+
+
+PICO = 950
+LINHA_DE_PROGRESSO = re.compile(r"Câmara: [^;]+; \d+ chamadas; \d+ min \d{2} s\.")
+
+
+def pico(roteiro):
+    """Uma semana como a de 16/12/2026 (#414), clonada das respostas gravadas.
+
+    De 950 votações, uma em cada 25 dá 404, dez são nominais (429 votos cada) e metade das
+    gravadas afeta uma de 20 proposições; as outras vêm sem proposição, como na fonte.
+    """
+    simbolica = roteiro["/votacoes/2637478-26"]["dados"]
+    nominal = roteiro["/votacoes/2236186-60"]["dados"]
+    proposicao = roteiro["/proposicoes/2637478"]["dados"]
+    roteiro["/votacoes"]["dados"] = []
+    for i in range(1, PICO + 1):
+        identificador = f"900000-{i}"
+        modelo = nominal if i % 100 == 1 else simbolica
+        afetadas = [] if i % 2 else [{"id": 800000 + i % 40}]
+        item = {**modelo, "id": identificador, "proposicoesAfetadas": afetadas}
+        roteiro["/votacoes"]["dados"].append(item)
+        if i % 25 == 0:
+            roteiro[f"/votacoes/{identificador}"] = 404
+            continue
+        roteiro[f"/votacoes/{identificador}"] = {"dados": item}
+        origem = "2236186-60" if modelo is nominal else "2637478-26"
+        roteiro[f"/votacoes/{identificador}/votos"] = roteiro[f"/votacoes/{origem}/votos"]
+    for codigo in range(800000, 800040, 2):
+        roteiro[f"/proposicoes/{codigo}"] = {"dados": {**proposicao, "id": codigo}}
+        roteiro[f"/proposicoes/{codigo}/temas"] = {"dados": [], "links": []}
+    return roteiro
+
+
+def dados_pessoais(roteiro):
+    deputados = [*roteiro["/deputados"]["dados"]]
+    deputados += [v["deputado_"] for v in roteiro["/votacoes/2236186-60/votos"]["dados"]]
+    return {d["nome"] for d in deputados}, {str(d["id"]) for d in deputados}
+
+
+def sem_dado_pessoal(texto, roteiro):
+    nomes, ids = dados_pessoais(roteiro)
+    palavras = set(re.findall(r"\w+", texto))
+    return not (palavras & ids) and not any(nome in texto for nome in nomes) and "http" not in texto
+
+
+@pytest.fixture
+def relogio(monkeypatch):
+    """Relógio do processo com um desvio que o teste avança."""
+    desvio = [0.0]
+    real = time.monotonic
+    monkeypatch.setattr(time, "monotonic", lambda: real() + desvio[0])
+    return desvio
+
+
+def test_pico_grava_tudo_com_duas_consultas_por_votacao_e_repete_igual(sessao, roteiro, relogio):
+    pico(roteiro)
+
+    def fonte_lenta(req):
+        # Dois segundos por votação: o pico passa dos 25 minutos que valem para o Senado.
+        if req.url.path.rsplit("/", 1)[-1].startswith("900000-"):
+            relogio[0] += 2
+
+    linhas = []
+    resumo, chamadas = executar(sessao, roteiro, interceptar=fonte_lenta, progresso=linhas.append)
+
+    assert resumo.completa and resumo.erro is None
+    assert (resumo.votacoes, len(resumo.indisponiveis_na_fonte)) == (912, 38)
+    assert (resumo.votos, resumo.proposicoes, resumo.sem_proposicao) == (4290, 20, 456)
+    caminhos = Counter(httpx2.URL(c).path.removeprefix("/api/v2") for c in chamadas)
+    detalhes = [c for c in caminhos if re.fullmatch(r"/votacoes/900000-\d+", c)]
+    votos = [c for c in caminhos if re.fullmatch(r"/votacoes/900000-\d+/votos", c)]
+    proposicoes = [c for c in caminhos if re.fullmatch(r"/proposicoes/\d+", c)]
+    assert (len(detalhes), len(votos), len(proposicoes)) == (950, 912, 20)
+    assert all(caminhos[c] == 1 for c in detalhes + votos + proposicoes)
+    # Mesmo com as votações acima de 25 minutos, a Câmara ainda consulta vídeos e temas.
+    videos = resumo.videos
+    assert (videos.sessoes_com_video, videos.sessoes_sem_video, videos.sessoes_nao_consultadas) == (
+        1,
+        1,
+        0,
+    )
+    assert resumo.temas.proposicoes_nao_consultadas == 0
+    assert sum(c.endswith("/temas") for c in caminhos) == 20
+
+    andamento = [linha for linha in linhas if " de 950 votações" in linha]
+    assert [int(linha.split()[1]) for linha in andamento] == list(range(50, PICO + 1, 50))
+    assert andamento[-1].startswith(
+        "Câmara: 950 de 950 votações (912 gravadas, 38 indisponíveis, 0 com falha, 4290 votos);"
+    )
+    assert 31 <= int(re.search(r"; (\d+) min \d{2} s\.$", andamento[-1])[1]) <= 33
+    assert all(LINHA_DE_PROGRESSO.fullmatch(linha) for linha in linhas)
+    assert sem_dado_pessoal("\n".join(linhas), roteiro)
+
+    totais = [contar(sessao, m) for m in (Votacao, Voto, Proposicao, Parlamentar, Mandato)]
+    ids = set(sessao.scalars(select(Votacao.id)))
+    assert totais[:3] == [912, 4290, 20]
+    segundo, _ = executar(sessao, roteiro)
+    assert segundo.completa and (segundo.votacoes, segundo.votos) == (912, 4290)
+    assert [contar(sessao, m) for m in (Votacao, Voto, Proposicao, Parlamentar, Mandato)] == totais
+    assert set(sessao.scalars(select(Votacao.id))) == ids
+
+
+def test_tres_falhas_seguidas_no_pico_param_e_o_progresso_mostra_onde(sessao, roteiro, capsys):
+    pico(roteiro)
+    for i in (101, 102, 103):
+        roteiro[f"/votacoes/900000-{i}"] = 403
+
+    resumo, chamadas = executar(sessao, roteiro, saida_esperada=1)
+
+    assert resumo.falhas_votacoes == ["900000-101", "900000-102", "900000-103"]
+    assert not resumo.completa and resumo.erro == "Três falhas consecutivas nas votações."
+    assert not any(c.endswith("/900000-104") for c in chamadas)
+    erro = capsys.readouterr().err
+    interrompida = [linha for linha in erro.splitlines() if "interrompida" in linha]
+    assert len(interrompida) == 1 and interrompida[0].startswith(
+        "Câmara: coleta interrompida em 103 de 950 votações "
+        "(96 gravadas, 4 indisponíveis, 3 com falha, 429 votos);"
+    )
+    assert sem_dado_pessoal(erro, roteiro)
+
+
+def test_job_cancelado_no_meio_deixa_no_log_ate_onde_chegou(sessao, roteiro, capsys):
+    pico(roteiro)
+
+    def cancelar(req):
+        if req.url.path.endswith("/votacoes/900000-120"):
+            # O Actions interrompe o processo ao cancelar o job: o resumo final não sai.
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        executar(sessao, roteiro, interceptar=cancelar, saida_esperada=0)
+
+    saida = capsys.readouterr()
+    assert saida.out == ""
+    linhas = saida.err.splitlines()
+    assert [linha.split(";")[0] for linha in linhas] == [
+        "Câmara: coleta de 2026-10-01 a 2026-11-07 iniciada",
+        "Câmara: deputados em exercício: 1",
+        "Câmara: votações na lista: 950",
+        "Câmara: 50 de 950 votações (48 gravadas, 2 indisponíveis, 0 com falha, 429 votos)",
+        "Câmara: 100 de 950 votações (96 gravadas, 4 indisponíveis, 0 com falha, 429 votos)",
+    ]
+    assert all(LINHA_DE_PROGRESSO.fullmatch(linha) for linha in linhas)
+    assert sem_dado_pessoal(saida.err, roteiro)
+    assert contar(sessao, Votacao) == 115

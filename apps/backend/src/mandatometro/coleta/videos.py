@@ -39,12 +39,11 @@ def coletar_videos(
     consultar: ConsultarSessao,
     somente_videos: bool = False,
     comeco_coleta: float | None = None,
+    limite_s: float = LIMITE_COLETA_COM_OPCIONAIS_S,
 ) -> None:
     prazo = None
     if comeco_coleta is not None:
-        prazo = min(
-            time.monotonic() + LIMITE_VIDEOS_S, comeco_coleta + LIMITE_COLETA_COM_OPCIONAIS_S
-        )
+        prazo = min(time.monotonic() + LIMITE_VIDEOS_S, comeco_coleta + limite_s)
     videos = resumo.videos
     vincular = update(Votacao).where(Votacao.casa == resumo.casa)
     sem_sessao = sessoes.get(None)

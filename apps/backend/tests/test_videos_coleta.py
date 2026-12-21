@@ -160,21 +160,24 @@ def _encontros(respostas):
     return respostas
 
 
-@pytest.mark.parametrize("casa", ["camara", "senado"])
 @pytest.mark.parametrize(
-    "cenario, tempo_coleta, tempo_videos, tentativas, falhas",
+    "casa, limite", [("camara", 55 * 60), ("senado", 25 * 60)], ids=["camara", "senado"]
+)
+@pytest.mark.parametrize(
+    "cenario, antes_do_limite, tempo_videos, tentativas, falhas",
     [
-        pytest.param("timeout", 0, 186, 6, 2, id="duas-falhas"),
-        pytest.param("timeout", 1490, 10, 1, 1, id="prazo-na-consulta"),
-        pytest.param("timeout", 1500, 0, 0, 0, id="prazo-sem-consulta"),
-        pytest.param("corpo-lento", 1490, 10, 1, 1, id="corpo-lento"),
-        pytest.param("retry-after", 0, 0, 1, 1, id="retry-after"),
+        pytest.param("timeout", None, 186, 6, 2, id="duas-falhas"),
+        pytest.param("timeout", 10, 10, 1, 1, id="prazo-na-consulta"),
+        pytest.param("timeout", 0, 0, 0, 0, id="prazo-sem-consulta"),
+        pytest.param("corpo-lento", 10, 10, 1, 1, id="corpo-lento"),
+        pytest.param("retry-after", None, 0, 1, 1, id="retry-after"),
     ],
 )
 def test_cli_limita_videos_e_recupera_sessoes_pendentes(
     casa,
+    limite,
     cenario,
-    tempo_coleta,
+    antes_do_limite,
     tempo_videos,
     tentativas,
     falhas,
@@ -185,6 +188,9 @@ def test_cli_limita_videos_e_recupera_sessoes_pendentes(
     capsys,
     caplog,
 ):
+    # As votações terminam a tantos segundos do limite da Casa: 55 minutos na Câmara (#414) e
+    # 25 no Senado, que continua igual.
+    tempo_coleta = 0 if antes_do_limite is None else limite - antes_do_limite
     conexao = sessao.connection()
 
     def abrir():
